@@ -1,0 +1,45 @@
+export default () => ({
+  nodeEnv: process.env.NODE_ENV ?? 'development',
+  port: parseInt(process.env.PORT ?? '3001', 10),
+  apiPrefix: process.env.API_PREFIX ?? 'api/v1',
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+  database: {
+    host: process.env.DB_HOST ?? 'localhost',
+    port: parseInt(process.env.DB_PORT ?? '3306', 10),
+    username: process.env.DB_USERNAME ?? 'root',
+    password: process.env.DB_PASSWORD ?? '',
+    name: process.env.DB_DATABASE ?? 'job_management',
+    sync: process.env.DB_SYNC === 'true',
+    logging: process.env.DB_LOGGING === 'true',
+  },
+  jwt: {
+    accessSecret: process.env.JWT_ACCESS_SECRET ?? 'access-secret',
+    refreshSecret: process.env.JWT_REFRESH_SECRET ?? 'refresh-secret',
+    accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '1d',
+    refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d',
+  },
+  redis: {
+    host: process.env.REDIS_HOST ?? 'localhost',
+    port: parseInt(process.env.REDIS_PORT ?? '6379', 10),
+    password: process.env.REDIS_PASSWORD || undefined,
+  },
+  smtp: {
+    host: process.env.SMTP_HOST ?? 'localhost',
+    port: parseInt(process.env.SMTP_PORT ?? '587', 10),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER ?? '',
+    password: process.env.SMTP_PASSWORD ?? '',
+    from: process.env.SMTP_FROM ?? 'noreply@example.com',
+  },
+  storage: {
+    driver: process.env.STORAGE_DRIVER ?? 'local',
+    localPath: process.env.STORAGE_LOCAL_PATH ?? './uploads',
+  },
+  seed: {
+    adminName: process.env.SEED_ADMIN_NAME ?? 'Super Admin',
+    adminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@jobmanagement.local',
+    adminUsername: process.env.SEED_ADMIN_USERNAME ?? 'admin',
+    adminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'admin@12345',
+    adminMobile: process.env.SEED_ADMIN_MOBILE ?? '9999999999',
+  },
+});

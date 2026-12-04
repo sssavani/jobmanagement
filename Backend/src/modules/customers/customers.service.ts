@@ -1,0 +1,103 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import {
+  buildPaginatedResult,
+  PaginatedResult,
+} from '../../common/dto/pagination.dto.js';
+import { UsernameUniquenessService } from '../../common/services/username-uniqueness.service.js';
+import { generateCustomerCode } from '../../common/utils/code-generator.util.js';
+import { hashPassword } from '../../common/utils/password.util.js';
+import { Customer } from './entities/customer.entity.js';
+import { CreateCustomerDto } from './dto/create-customer.dto.js';
+import { UpdateCustomerDto } from './dto/update-customer.dto.js';
+import { CustomerQueryDto } from './dto/customer-query.dto.js';
+
+@Injectable()
+export class CustomersService {
+  constructor(
+    @InjectRepository(Customer)
+    private readonly repo: Repository<Customer>,
+    private readonly usernameUniqueness: UsernameUniquenessService,
+  ) {}
+
+  async findAll(query: CustomerQueryDto): Promise<PaginatedResult<Customer>> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+    const sortBy = query.sortBy ?? 'createdAt';
+    const sortOrder = (query.sortOrder ?? 'DESC').toUpperCase() as
+      | 'ASC'
+      | 'DESC';
+
+    const qb = this.repo.createQueryBuilder('c');
+    if (query.status) {
+      qb.andWhere('c.status = :status', { status: query.status });
+    }
+    if (query.search) {
+      qb.andWhere(
+        '(c.customerName LIKE :s OR c.customerCode LIKE :s OR c.companyName LIKE :s OR c.mobile LIKE :s OR c.username LIKE :s)',
+        { s: `%${query.search}%` },
+      );
+    }
+    qb.orderBy(`c.${sortBy}`, sortOrder)
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return buildPaginatedResult(data, total, page, limit);
+  }
+
+  async findOne(id: number): Promise<Customer> {
+    const c = await this.repo.findOne({ where: { id } });
+    if (!c) throw new NotFoundException('Customer not found');
+    return c;
+  }
+
+  async create(dto: CreateCustomerDto): Promise<Customer> {
+    const username = dto.username.trim();
+    await this.usernameUniqueness.assertAvailable(username);
+
+    const customerCode = await generateCustomerCode(this.repo);
+    const { password, ...rest } = dto;
+    const saved = await this.repo.save(
+      this.repo.create({
+        ...rest,
+        username,
+        customerCode,
+        passwordHash: await hashPassword(password),
+      }),
+    );
+    return this.findOne(saved.id);
+  }
+
+  async update(id: number, dto: UpdateCustomerDto): Promise<Customer> {
+    const c = await this.findOne(id);
+    const { password, username, ...rest } = dto;
+
+    if (username !== undefined) {
+      const nextUsername = username.trim();
+      if (!nextUsername) {
+        throw new ConflictException('Username is required');
+      }
+      if (nextUsername.toLowerCase() !== (c.username ?? '').toLowerCase()) {
+        await this.usernameUniqueness.assertAvailable(nextUsername, {
+          type: 'customer',
+          id,
+        });
+      }
+      c.username = nextUsername;
+    }
+
+    Object.assign(c, rest);
+    if (password) {
+      c.passwordHash = await hashPassword(password);
+    }
+    await this.repo.save(c);
+    return this.findOne(id);
+  }
+
+  async remove(id: number): Promise<void> {
+    const c = await this.findOne(id);
+    await this.repo.softRemove(c);
+  }
+}
