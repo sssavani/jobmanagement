@@ -39,10 +39,17 @@ h3,
 
 a {
   color: var(--jms-primary);
+  text-decoration: none;
 }
 
 a:hover {
   color: var(--jms-accent-hover);
+  text-decoration: none;
+}
+
+.portal-content a,
+.portal-content a:hover {
+  text-decoration: none;
 }
 
 .btn-primary {

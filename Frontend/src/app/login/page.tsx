@@ -90,10 +90,10 @@ export default function LoginPage() {
                 {isSubmitting ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2" />
-                    Opening floor…
+                    Signing in…
                   </>
                 ) : (
-                  'Enter workspace'
+                  'Login'
                 )}
               </Button>
             </Form>
