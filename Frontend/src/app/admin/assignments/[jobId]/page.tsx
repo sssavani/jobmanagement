@@ -1,20 +1,30 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Button, Card, Form, Table } from 'react-bootstrap';
+import { Button, Card, Table } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { AssigneeStatusList } from '@/components/ui/AssigneeStatusList';
 import { JobProgressBar } from '@/components/ui/ProgressBar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
 import { fetchJob } from '@/lib/api/jobs';
-import { assignWorkTask, fetchJobWorkTasks, reassignWorkTask } from '@/lib/api/tasks';
+import { assignWorkTaskEmployees, fetchJobWorkTasks } from '@/lib/api/tasks';
 import { fetchEmployees } from '@/lib/api/employees';
 import type { Employee, Job, JobWorkTask } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 import { formatCustomerLabel } from '@/lib/formatCustomer';
+
+function getTaskAssigneeIds(task: JobWorkTask): number[] {
+  if (task.assignedEmployeeIds?.length) return task.assignedEmployeeIds;
+  if (task.assignedEmployees?.length) {
+    return task.assignedEmployees.map((e) => e.id);
+  }
+  return task.assignedEmployeeId ? [task.assignedEmployeeId] : [];
+}
 
 export default function JobAssignmentPage() {
   return (
@@ -30,9 +40,19 @@ function JobAssignmentContent() {
   const [job, setJob] = useState<Job | null>(null);
   const [tasks, setTasks] = useState<JobWorkTask[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [selection, setSelection] = useState<Record<number, number>>({});
+  const [selection, setSelection] = useState<Record<number, number[]>>({});
   const [savingId, setSavingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const employeeOptions = useMemo(
+    () =>
+      employees.map((emp) => ({
+        value: emp.id,
+        label: `${emp.name} (${emp.employeeCode})`,
+        searchText: `${emp.name} ${emp.employeeCode} ${emp.username} ${emp.department ?? ''}`,
+      })),
+    [employees],
+  );
 
   const load = useCallback(async () => {
     if (!jobId) return;
@@ -46,9 +66,9 @@ function JobAssignmentContent() {
       setJob(j);
       setTasks(t);
       setEmployees(e.data);
-      const next: Record<number, number> = {};
+      const next: Record<number, number[]> = {};
       t.forEach((task) => {
-        if (task.assignedEmployeeId) next[task.id] = task.assignedEmployeeId;
+        next[task.id] = getTaskAssigneeIds(task);
       });
       setSelection(next);
     } catch (err) {
@@ -63,27 +83,24 @@ function JobAssignmentContent() {
   }, [load]);
 
   const submitAssign = async (task: JobWorkTask) => {
-    const employeeId = Number(selection[task.id] || 0);
-    if (!employeeId) {
-      toast.error('Select an employee for this work type');
+    const employeeIds = selection[task.id] ?? [];
+    const currentIds = getTaskAssigneeIds(task);
+    const same =
+      employeeIds.length === currentIds.length &&
+      employeeIds.every((id) => currentIds.includes(id));
+    if (same) {
+      toast.info('No changes to save for this work type');
       return;
     }
-    const currentId = task.assignedEmployeeId
-      ? Number(task.assignedEmployeeId)
-      : null;
-    if (currentId && currentId === employeeId) {
-      toast.info('Already assigned to this employee — pick someone else to reassign');
-      return;
-    }
+
     setSavingId(task.id);
     try {
-      if (currentId) {
-        await reassignWorkTask(task.id, employeeId);
-        toast.success(`${task.jobWorkType?.name ?? 'Task'} reassigned`);
-      } else {
-        await assignWorkTask(task.id, employeeId);
-        toast.success(`${task.jobWorkType?.name ?? 'Task'} assigned`);
-      }
+      await assignWorkTaskEmployees(task.id, employeeIds);
+      toast.success(
+        employeeIds.length
+          ? `${task.jobWorkType?.name ?? 'Work type'} assigned to ${employeeIds.length} employee(s)`
+          : `${task.jobWorkType?.name ?? 'Work type'} unassigned`,
+      );
       await load();
     } catch (e) {
       toast.error(getApiErrorMessage(e));
@@ -94,7 +111,7 @@ function JobAssignmentContent() {
 
   if (loading || !job) return <LoadingSpinner />;
 
-  const assignedCount = tasks.filter((t) => t.assignedEmployeeId != null).length;
+  const assignedCount = tasks.filter((t) => getTaskAssigneeIds(t).length > 0).length;
 
   return (
     <>
@@ -143,7 +160,7 @@ function JobAssignmentContent() {
 
       <Card className="border-0 shadow-sm">
         <Card.Header className="bg-white fw-semibold">
-          Connect job work types with employees
+          Assign multiple employees to each work type
         </Card.Header>
         <div className="table-responsive">
           <Table hover className="mb-0 align-middle">
@@ -151,9 +168,9 @@ function JobAssignmentContent() {
               <tr>
                 <th style={{ width: 70 }}>Sr. No</th>
                 <th>Work type</th>
-                <th>Status</th>
-                <th>Current employee</th>
-                <th style={{ minWidth: 220 }}>Select employee</th>
+                <th>Overall status</th>
+                <th style={{ minWidth: 220 }}>Employee work status</th>
+                <th style={{ minWidth: 280 }}>Select employees</th>
                 <th style={{ width: 130 }}>Action</th>
               </tr>
             </thead>
@@ -165,64 +182,61 @@ function JobAssignmentContent() {
                   </td>
                 </tr>
               ) : (
-                tasks.map((task, index) => (
-                  <tr key={task.id}>
-                    <td>{index + 1}</td>
-                    <td>
-                      <div className="fw-semibold">
-                        {task.jobWorkType?.name ?? '—'}
-                      </div>
-                      <div className="small text-muted">
-                        Seq {task.sequence}
-                        {task.jobWorkType?.code ? ` · ${task.jobWorkType.code}` : ''}
-                      </div>
-                    </td>
-                    <td>
-                      <StatusBadge status={task.status} />
-                    </td>
-                    <td>{task.assignedEmployee?.name ?? '—'}</td>
-                    <td>
-                      <Form.Select
-                        size="sm"
-                        value={
-                          selection[task.id] != null
-                            ? String(selection[task.id])
-                            : ''
-                        }
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          setSelection((s) => {
-                            const next = { ...s };
-                            if (!value) delete next[task.id];
-                            else next[task.id] = Number(value);
-                            return next;
-                          });
-                        }}
-                      >
-                        <option value="">Select employee…</option>
-                        {employees.map((emp) => (
-                          <option key={emp.id} value={String(emp.id)}>
-                            {emp.name} ({emp.employeeCode})
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </td>
-                    <td>
-                      <Button
-                        size="sm"
-                        variant={task.assignedEmployeeId ? 'outline-primary' : 'primary'}
-                        disabled={savingId === task.id}
-                        onClick={() => submitAssign(task)}
-                      >
-                        {savingId === task.id
-                          ? 'Saving…'
-                          : task.assignedEmployeeId
-                            ? 'Reassign'
-                            : 'Assign'}
-                      </Button>
-                    </td>
-                  </tr>
-                ))
+                tasks.map((task, index) => {
+                  const selected = selection[task.id] ?? [];
+                  return (
+                    <tr key={task.id}>
+                      <td>{index + 1}</td>
+                      <td>
+                        <div className="fw-semibold">
+                          {task.jobWorkType?.name ?? '—'}
+                        </div>
+                        <div className="small text-muted">
+                          Seq {task.sequence}
+                          {task.jobWorkType?.code
+                            ? ` · ${task.jobWorkType.code}`
+                            : ''}
+                        </div>
+                      </td>
+                      <td>
+                        <StatusBadge status={task.status} />
+                      </td>
+                      <td>
+                        <AssigneeStatusList task={task} />
+                      </td>
+                      <td>
+                        <SearchableMultiSelect
+                          options={employeeOptions}
+                          value={selected}
+                          onChange={(next) =>
+                            setSelection((prev) => ({
+                              ...prev,
+                              [task.id]: next,
+                            }))
+                          }
+                          placeholder="Select employees"
+                          searchPlaceholder="Search employees…"
+                          emptyMessage="No employees match your search"
+                          disabled={savingId === task.id}
+                        />
+                      </td>
+                      <td>
+                        <Button
+                          size="sm"
+                          variant={
+                            getTaskAssigneeIds(task).length
+                              ? 'outline-primary'
+                              : 'primary'
+                          }
+                          disabled={savingId === task.id}
+                          onClick={() => submitAssign(task)}
+                        >
+                          {savingId === task.id ? 'Saving…' : 'Save'}
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </Table>

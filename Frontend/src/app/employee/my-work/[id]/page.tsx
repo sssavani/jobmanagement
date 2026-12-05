@@ -72,7 +72,7 @@ function MyWorkDetailContent() {
       <PageHeader
         title={task.jobWorkType?.name ?? 'Work task'}
         subtitle={`Job ${task.job?.jobNumber} · ${formatCustomerLabel(task.job?.customer, '')}`}
-        actions={<StatusBadge status={task.status} />}
+        actions={<StatusBadge status={task.myStatus ?? task.status} />}
       />
       <Card className="border-0 shadow-sm mb-3">
         <Card.Body>
@@ -80,7 +80,33 @@ function MyWorkDetailContent() {
             <strong>Job title:</strong> {task.job?.title}
           </p>
           {task.job?.description ? (
-            <p className="text-muted small mb-0">{task.job.description}</p>
+            <p className="text-muted small mb-2">{task.job.description}</p>
+          ) : null}
+          {task.assignees && task.assignees.length > 1 ? (
+            <div className="mt-2">
+              <div className="small text-muted mb-2">Team on this work type</div>
+              <div className="d-flex flex-column gap-2">
+                {task.assignees.map((a) => (
+                  <div
+                    key={`${a.assignmentId}-${a.employeeId}`}
+                    className="border rounded px-2 py-1"
+                  >
+                    <div className="fw-semibold small">
+                      {a.employee?.name ?? `Employee #${a.employeeId}`}
+                      {a.employee?.employeeCode
+                        ? ` (${a.employee.employeeCode})`
+                        : ''}
+                    </div>
+                    <div className="d-flex align-items-center gap-2 mt-1">
+                      <span className="text-muted" style={{ fontSize: '0.7rem' }}>
+                        Work status:
+                      </span>
+                      <StatusBadge status={a.status} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : null}
         </Card.Body>
       </Card>

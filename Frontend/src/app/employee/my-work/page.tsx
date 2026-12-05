@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Form } from 'react-bootstrap';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
@@ -14,7 +14,6 @@ import { formatCustomerLabel } from '@/lib/formatCustomer';
 import { toast } from 'react-toastify';
 
 export default function MyWorkPage() {
-  const router = useRouter();
   const [rows, setRows] = useState<JobWorkTask[]>([]);
   const [status, setStatus] = useState<JobWorkTaskStatus | ''>('');
   const [loading, setLoading] = useState(true);
@@ -54,7 +53,6 @@ export default function MyWorkPage() {
         <DataTable
           rows={rows}
           rowKey={(r) => r.id}
-          onRowClick={(r) => router.push(`/employee/my-work/${r.id}`)}
           columns={[
             {
               key: 'job',
@@ -75,6 +73,18 @@ export default function MyWorkPage() {
               key: 'status',
               header: 'Status',
               render: (r) => <StatusBadge status={r.status} />,
+            },
+            {
+              key: 'actions',
+              header: '',
+              render: (r) => (
+                <Link
+                  href={`/employee/my-work/${r.id}`}
+                  className="btn btn-sm btn-outline-secondary"
+                >
+                  View
+                </Link>
+              ),
             },
           ]}
         />

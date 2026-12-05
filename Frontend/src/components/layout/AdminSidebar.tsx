@@ -1,21 +1,58 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Nav } from 'react-bootstrap';
 import { useAuth } from '@/contexts/AuthContext';
 
-const NAV = [
+type NavChild = { href: string; label: string };
+type NavItem = {
+  href?: string;
+  label: string;
+  icon: string;
+  superOnly?: boolean;
+  children?: NavChild[];
+};
+
+const NAV: NavItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
   { href: '/admin/customers', label: 'Customer', icon: 'bi-building' },
   { href: '/admin/jobs', label: 'Job', icon: 'bi-briefcase' },
   { href: '/admin/employees', label: 'Employee', icon: 'bi-people' },
   { href: '/admin/assignments', label: 'Assignment', icon: 'bi-person-check' },
+  {
+    label: 'Finance',
+    icon: 'bi-wallet2',
+    children: [
+      { href: '/admin/finance/credits', label: 'Cash Credits' },
+      { href: '/admin/expenses', label: 'Expenses' },
+      { href: '/admin/finance/categories', label: 'Expense Categories' },
+      { href: '/admin/finance/returns', label: 'Cash Returns' },
+    ],
+  },
+  {
+    label: 'Stock',
+    icon: 'bi-box-seam',
+    children: [
+      { href: '/admin/stock/items', label: 'Stock Items' },
+      { href: '/admin/stock/entries', label: 'Stock Entry' },
+      { href: '/admin/stock/wastage', label: 'Wastage' },
+    ],
+  },
   { href: '/admin/work-types', label: 'Work Types', icon: 'bi-list-check' },
   { href: '/admin/reports', label: 'Reports', icon: 'bi-graph-up' },
   { href: '/admin/admin-users', label: 'Admin Users', icon: 'bi-shield-lock', superOnly: true },
 ];
+
+function isActivePath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function groupActive(pathname: string, item: NavItem) {
+  if (item.href) return isActivePath(pathname, item.href);
+  return (item.children ?? []).some((c) => isActivePath(pathname, c.href));
+}
 
 function AdminSidebarFrame({
   className = '',
@@ -39,16 +76,58 @@ function AdminSidebarFrame({
 function AdminSidebarNav() {
   const pathname = usePathname();
   const { isSuperAdmin } = useAuth();
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  const items = NAV.filter((item) => !item.superOnly || isSuperAdmin);
 
   return (
     <Nav className="flex-column sidebar-nav py-2">
-      {NAV.filter((item) => !item.superOnly || isSuperAdmin).map((item) => {
-        const active =
-          pathname === item.href || pathname.startsWith(`${item.href}/`);
+      {items.map((item) => {
+        if (item.children?.length) {
+          const active = groupActive(pathname, item);
+          const open = openGroups[item.label] ?? active;
+          return (
+            <div key={item.label} className="sidebar-group">
+              <button
+                type="button"
+                className={`nav-link sidebar-group-toggle w-100 text-start ${active ? 'active-group' : ''}`}
+                onClick={() =>
+                  setOpenGroups((prev) => ({
+                    ...prev,
+                    [item.label]: !(prev[item.label] ?? active),
+                  }))
+                }
+              >
+                <i className={`bi ${item.icon}`} />
+                <span className="flex-grow-1">{item.label}</span>
+                <i className={`bi bi-chevron-${open ? 'down' : 'right'} small`} />
+              </button>
+              {open ? (
+                <div className="sidebar-submenu">
+                  {item.children.map((child) => {
+                    const childActive = isActivePath(pathname, child.href);
+                    return (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        className={`nav-link sub-link ${childActive ? 'active' : ''}`}
+                      >
+                        {child.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          );
+        }
+
+        const href = item.href!;
+        const active = isActivePath(pathname, href);
         return (
           <Link
-            key={item.href}
-            href={item.href}
+            key={href}
+            href={href}
             className={`nav-link ${active ? 'active' : ''}`}
           >
             <i className={`bi ${item.icon}`} />
@@ -65,12 +144,31 @@ function AdminSidebarFallback() {
 
   return (
     <Nav className="flex-column sidebar-nav py-2">
-      {NAV.filter((item) => !item.superOnly || isSuperAdmin).map((item) => (
-        <Link key={item.href} href={item.href} className="nav-link">
-          <i className={`bi ${item.icon}`} />
-          {item.label}
-        </Link>
-      ))}
+      {NAV.filter((item) => !item.superOnly || isSuperAdmin).map((item) => {
+        if (item.children?.length) {
+          return (
+            <div key={item.label} className="sidebar-group">
+              <div className="nav-link sidebar-group-toggle">
+                <i className={`bi ${item.icon}`} />
+                {item.label}
+              </div>
+              <div className="sidebar-submenu">
+                {item.children.map((child) => (
+                  <Link key={child.href} href={child.href} className="nav-link sub-link">
+                    {child.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        }
+        return (
+          <Link key={item.href} href={item.href!} className="nav-link">
+            <i className={`bi ${item.icon}`} />
+            {item.label}
+          </Link>
+        );
+      })}
     </Nav>
   );
 }

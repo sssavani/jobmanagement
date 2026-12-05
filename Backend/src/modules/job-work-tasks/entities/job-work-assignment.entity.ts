@@ -1,5 +1,6 @@
 import { Column, Entity, JoinColumn, ManyToOne, type Relation } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity.js';
+import { JobWorkTaskStatus } from '../../../common/enums/index.js';
 import { AdminUser } from '../../admin-users/entities/admin-user.entity.js';
 import { Employee } from '../../employees/entities/employee.entity.js';
 import type { JobWorkTask } from './job-work-task.entity.js';
@@ -32,6 +33,19 @@ export class JobWorkAssignment extends BaseEntity {
 
   @Column({ name: 'unassigned_at', type: 'datetime', nullable: true })
   unassignedAt?: Date | null;
+
+  @Column({
+    type: 'enum',
+    enum: JobWorkTaskStatus,
+    default: JobWorkTaskStatus.PENDING,
+  })
+  status: JobWorkTaskStatus;
+
+  @Column({ name: 'started_at', type: 'datetime', nullable: true })
+  startedAt?: Date | null;
+
+  @Column({ name: 'completed_at', type: 'datetime', nullable: true })
+  completedAt?: Date | null;
 
   @Column({ type: 'text', nullable: true })
   remarks?: string | null;

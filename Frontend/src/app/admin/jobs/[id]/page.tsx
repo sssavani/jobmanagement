@@ -3,18 +3,22 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Card, Form, Table } from 'react-bootstrap';
+import { Button, Card, Form, Table } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { AssigneeStatusList } from '@/components/ui/AssigneeStatusList';
 import { JobProgressBar } from '@/components/ui/ProgressBar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { fetchJob } from '@/lib/api/jobs';
 import { fetchJobWorkTasks } from '@/lib/api/tasks';
 import { uploadJobAttachment } from '@/lib/api/attachments';
-import type { Job, JobWorkTask } from '@/types';
+import { deleteStockMovement, fetchJobStock } from '@/lib/api/stock';
+import type { Job, JobStock, JobWorkTask, StockMovement } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 import { formatCustomerLabel } from '@/lib/formatCustomer';
+import { format } from 'date-fns';
 
 export default function JobDetailPage() {
   return (
@@ -29,18 +33,23 @@ function JobDetailContent() {
   const jobId = Number(params.id);
   const [job, setJob] = useState<Job | null>(null);
   const [tasks, setTasks] = useState<JobWorkTask[]>([]);
+  const [stock, setStock] = useState<JobStock | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState<StockMovement | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [j, t] = await Promise.all([
+      const [j, t, s] = await Promise.all([
         fetchJob(jobId),
         fetchJobWorkTasks(jobId),
+        fetchJobStock(jobId),
       ]);
       setJob(j);
       setTasks(t);
+      setStock(s);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -66,7 +75,25 @@ function JobDetailContent() {
     }
   };
 
+  const confirmDeleteMovement = async () => {
+    if (!deleting) return;
+    setDeletingBusy(true);
+    try {
+      await deleteStockMovement(deleting.id);
+      toast.success('Stock movement deleted');
+      setDeleting(null);
+      await load();
+    } catch (e) {
+      toast.error(getApiErrorMessage(e));
+    } finally {
+      setDeletingBusy(false);
+    }
+  };
+
   if (loading || !job) return <LoadingSpinner />;
+
+  const uses = stock?.uses ?? [];
+  const wastage = stock?.wastage ?? [];
 
   return (
     <>
@@ -102,8 +129,8 @@ function JobDetailContent() {
             <tr>
               <th>Step</th>
               <th>Work type</th>
-              <th>Status</th>
-              <th>Assigned to</th>
+              <th>Overall status</th>
+              <th>Employee work status</th>
             </tr>
           </thead>
           <tbody>
@@ -114,11 +141,121 @@ function JobDetailContent() {
                 <td>
                   <StatusBadge status={t.status} />
                 </td>
-                <td>{t.assignedEmployee?.name ?? 'Unassigned'}</td>
+                <td>
+                  <AssigneeStatusList task={t} />
+                </td>
               </tr>
             ))}
           </tbody>
         </Table>
+      </Card>
+
+      <Card className="border-0 shadow-sm mb-4">
+        <Card.Header className="bg-white d-flex justify-content-between align-items-center">
+          <span className="fw-semibold">Stock used</span>
+          <Link
+            href={`/admin/stock/use/new?jobId=${job.id}`}
+            className="btn btn-sm btn-outline-primary"
+          >
+            Add use
+          </Link>
+        </Card.Header>
+        {uses.length ? (
+          <Table responsive className="mb-0 align-middle">
+            <thead className="table-light">
+              <tr>
+                <th>Date</th>
+                <th>Item</th>
+                <th>Quantity</th>
+                <th>Remarks</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {uses.map((m) => (
+                <tr key={m.id}>
+                  <td>
+                    {m.movedAt
+                      ? format(new Date(m.movedAt), 'dd MMM yyyy')
+                      : '—'}
+                  </td>
+                  <td>{m.stockItem?.name ?? m.stockItemId}</td>
+                  <td>
+                    {Number(m.quantity)} {m.stockItem?.unit ?? ''}
+                  </td>
+                  <td>{m.remarks || '—'}</td>
+                  <td>
+                    <Button
+                      size="sm"
+                      variant="outline-danger"
+                      onClick={() => setDeleting(m)}
+                    >
+                      Delete
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : (
+          <Card.Body>
+            <p className="text-muted small mb-0">No stock used on this job yet.</p>
+          </Card.Body>
+        )}
+      </Card>
+
+      <Card className="border-0 shadow-sm mb-4">
+        <Card.Header className="bg-white d-flex justify-content-between align-items-center">
+          <span className="fw-semibold">Wastage</span>
+          <Link
+            href={`/admin/stock/wastage/new?jobId=${job.id}`}
+            className="btn btn-sm btn-outline-primary"
+          >
+            Add wastage
+          </Link>
+        </Card.Header>
+        {wastage.length ? (
+          <Table responsive className="mb-0 align-middle">
+            <thead className="table-light">
+              <tr>
+                <th>Date</th>
+                <th>Item</th>
+                <th>Quantity</th>
+                <th>Remarks</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {wastage.map((m) => (
+                <tr key={m.id}>
+                  <td>
+                    {m.movedAt
+                      ? format(new Date(m.movedAt), 'dd MMM yyyy')
+                      : '—'}
+                  </td>
+                  <td>{m.stockItem?.name ?? m.stockItemId}</td>
+                  <td>
+                    {Number(m.quantity)} {m.stockItem?.unit ?? ''}
+                  </td>
+                  <td>{m.remarks || '—'}</td>
+                  <td>
+                    <Button
+                      size="sm"
+                      variant="outline-danger"
+                      onClick={() => setDeleting(m)}
+                    >
+                      Delete
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : (
+          <Card.Body>
+            <p className="text-muted small mb-0">No wastage recorded for this job.</p>
+          </Card.Body>
+        )}
       </Card>
 
       <Card className="border-0 shadow-sm">
@@ -140,6 +277,16 @@ function JobDetailContent() {
           )}
         </Card.Body>
       </Card>
+
+      <ConfirmModal
+        show={!!deleting}
+        title="Delete stock movement"
+        message="Delete this stock movement? On-hand quantity will be adjusted."
+        confirmLabel="Delete"
+        loading={deletingBusy}
+        onConfirm={confirmDeleteMovement}
+        onHide={() => setDeleting(null)}
+      />
     </>
   );
 }

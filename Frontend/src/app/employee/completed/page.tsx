@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -13,7 +13,6 @@ import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 
 export default function CompletedWorkPage() {
-  const router = useRouter();
   const [rows, setRows] = useState<JobWorkTask[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -38,7 +37,6 @@ export default function CompletedWorkPage() {
         <DataTable
           rows={rows}
           rowKey={(r) => r.id}
-          onRowClick={(r) => router.push(`/employee/my-work/${r.id}`)}
           columns={[
             { key: 'job', header: 'Job', render: (r) => r.job?.jobNumber ?? r.jobId },
             { key: 'type', header: 'Work type', render: (r) => r.jobWorkType?.name ?? '—' },
@@ -47,6 +45,18 @@ export default function CompletedWorkPage() {
               header: 'Completed',
               render: (r) =>
                 r.completedAt ? format(new Date(r.completedAt), 'dd MMM yyyy HH:mm') : '—',
+            },
+            {
+              key: 'actions',
+              header: '',
+              render: (r) => (
+                <Link
+                  href={`/employee/my-work/${r.id}`}
+                  className="btn btn-sm btn-outline-secondary"
+                >
+                  View
+                </Link>
+              ),
             },
           ]}
         />

@@ -41,8 +41,34 @@ export enum NotificationType {
   SYSTEM = 'SYSTEM',
 }
 
+export enum ExpenseStatus {
+  PENDING = 'PENDING',
+  IN_PROGRESS = 'IN_PROGRESS',
+  SUBMITTED = 'SUBMITTED',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+  SETTLED = 'SETTLED',
+}
+
+export enum CashReturnStatus {
+  PENDING = 'PENDING',
+  CONFIRMED = 'CONFIRMED',
+  REJECTED = 'REJECTED',
+}
+
+export enum CashReconciliationStatus {
+  PENDING = 'PENDING',
+  VERIFIED = 'VERIFIED',
+}
+
 export enum AuthUserType {
   ADMIN = 'ADMIN',
   EMPLOYEE = 'EMPLOYEE',
   CUSTOMER = 'CUSTOMER',
+}
+
+export enum StockMovementType {
+  IN = 'IN',
+  JOB_USE = 'JOB_USE',
+  WASTAGE = 'WASTAGE',
 }

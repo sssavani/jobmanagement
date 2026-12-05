@@ -5,8 +5,17 @@ import { Repository } from 'typeorm';
 import { UserRole } from '../common/enums/index.js';
 import { hashPassword } from '../common/utils/password.util.js';
 import { AdminUser } from '../modules/admin-users/entities/admin-user.entity.js';
+import { ExpenseCategoryEntity } from '../modules/expense-categories/entities/expense-category.entity.js';
 import { JobWorkType } from '../modules/job-work-types/entities/job-work-type.entity.js';
 import { Role } from '../modules/roles/entities/role.entity.js';
+
+const EXPENSE_CATEGORIES: { name: string; code: string; sequence: number }[] = [
+  { name: 'Travel', code: 'TRAVEL', sequence: 1 },
+  { name: 'Material', code: 'MATERIAL', sequence: 2 },
+  { name: 'Food', code: 'FOOD', sequence: 3 },
+  { name: 'Petrol', code: 'PETROL', sequence: 4 },
+  { name: 'Other', code: 'OTHER', sequence: 5 },
+];
 
 const WORK_TYPES: { name: string; code: string; sequence: number }[] = [
   { name: 'Laminate Entry', code: 'LAMINATE_ENTRY', sequence: 1 },
@@ -33,6 +42,8 @@ export class DatabaseSeedService implements OnModuleInit {
     @InjectRepository(Role) private readonly roleRepo: Repository<Role>,
     @InjectRepository(JobWorkType)
     private readonly workTypeRepo: Repository<JobWorkType>,
+    @InjectRepository(ExpenseCategoryEntity)
+    private readonly expenseCategoryRepo: Repository<ExpenseCategoryEntity>,
     @InjectRepository(AdminUser)
     private readonly adminRepo: Repository<AdminUser>,
   ) {}
@@ -40,6 +51,7 @@ export class DatabaseSeedService implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     await this.seedRoles();
     await this.seedWorkTypes();
+    await this.seedExpenseCategories();
     await this.seedSuperAdmin();
   }
 
@@ -79,6 +91,32 @@ export class DatabaseSeedService implements OnModuleInit {
       }
     }
     this.logger.log('Job work types seed complete');
+  }
+
+  private async seedExpenseCategories(): Promise<void> {
+    for (const cat of EXPENSE_CATEGORIES) {
+      const existing = await this.expenseCategoryRepo.findOne({
+        where: { code: cat.code },
+        withDeleted: true,
+      });
+      if (!existing) {
+        await this.expenseCategoryRepo.save(
+          this.expenseCategoryRepo.create({
+            name: cat.name,
+            code: cat.code,
+            sequence: cat.sequence,
+            isActive: true,
+          }),
+        );
+      } else {
+        existing.name = cat.name;
+        existing.sequence = cat.sequence;
+        existing.isActive = true;
+        existing.deletedAt = null;
+        await this.expenseCategoryRepo.save(existing);
+      }
+    }
+    this.logger.log('Expense categories seed complete');
   }
 
   private async seedSuperAdmin(): Promise<void> {

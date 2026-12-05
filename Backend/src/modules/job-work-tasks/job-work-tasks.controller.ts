@@ -15,6 +15,7 @@ import type { AuthUserPayload } from '../auth/interfaces/auth-user.interface.js'
 import { JobWorkTasksService } from './job-work-tasks.service.js';
 import { UpdateWorkTaskDto } from './dto/update-work-task.dto.js';
 import { AssignWorkTaskDto } from './dto/assign-work-task.dto.js';
+import { AssignManyWorkTaskDto } from './dto/assign-many-work-task.dto.js';
 import { CreateWorkTaskDto } from './dto/create-work-task.dto.js';
 
 @ApiTags('job-work-tasks')
@@ -52,6 +53,15 @@ export class JobWorkTasksController {
     @CurrentUser() user: AuthUserPayload,
   ) {
     return this.service.assign(id, dto, user);
+  }
+
+  @Post('job-work-tasks/:id/assign-employees')
+  assignEmployees(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AssignManyWorkTaskDto,
+    @CurrentUser() user: AuthUserPayload,
+  ) {
+    return this.service.assignEmployees(id, dto, user);
   }
 
   @Post('job-work-tasks/:id/reassign')

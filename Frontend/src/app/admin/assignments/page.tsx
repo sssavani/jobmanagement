@@ -32,7 +32,11 @@ export default function AssignmentsPage() {
       const mapped: JobAssignmentRow[] = await Promise.all(
         jobsRes.data.map(async (job) => {
           const tasks = await fetchJobWorkTasks(job.id);
-          const assignedCount = tasks.filter((t) => t.assignedEmployeeId != null).length;
+          const assignedCount = tasks.filter((t) => {
+            if (t.assignedEmployeeIds?.length) return true;
+            if (t.assignedEmployees?.length) return true;
+            return t.assignedEmployeeId != null;
+          }).length;
           return {
             ...job,
             totalTasks: tasks.length,
@@ -63,7 +67,7 @@ export default function AssignmentsPage() {
     <>
       <PageHeader
         title="Assignments"
-        subtitle="Assign job work types to employees — one job per row"
+        subtitle="Assign one or more employees to each job work type"
       />
       <div className="mb-3" style={{ maxWidth: 280 }}>
         <Form.Select

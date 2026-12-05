@@ -91,6 +91,27 @@ body {
   color: #fff;
 }
 
+.sidebar-group-toggle {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sidebar-group-toggle.active-group {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-submenu {
+  padding: 0.15rem 0 0.35rem;
+}
+
+.sidebar-nav .nav-link.sub-link {
+  margin-left: 1.25rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.92rem;
+}
+
 .topbar {
   background: #fff;
   border-bottom: 1px solid #e2e8f0;
@@ -177,6 +198,21 @@ body {
 
 .searchable-multi-select__chip {
   font-weight: 500;
+}
+
+.table-responsive:has(.searchable-multi-select__dropdown) {
+  overflow: visible;
+}
+
+.table td:has(.searchable-multi-select) {
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+
+.table tr:has(.searchable-multi-select__dropdown) {
+  position: relative;
+  z-index: 5;
 }
 
 @media (max-width: 991.98px) {

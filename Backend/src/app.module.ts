@@ -14,10 +14,14 @@ import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { CustomerPortalModule } from './modules/customer-portal/customer-portal.module.js';
 import { EmployeePortalModule } from './modules/employee-portal/employee-portal.module.js';
 import { EmployeesModule } from './modules/employees/employees.module.js';
+import { ExpenseCategoriesModule } from './modules/expense-categories/expense-categories.module.js';
+import { ExpensesModule } from './modules/expenses/expenses.module.js';
+import { FinanceModule } from './modules/finance/finance.module.js';
 import { JobAttachmentsModule } from './modules/job-attachments/job-attachments.module.js';
 import { JobWorkTasksModule } from './modules/job-work-tasks/job-work-tasks.module.js';
 import { JobWorkTypesModule } from './modules/job-work-types/job-work-types.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
+import { StockModule } from './modules/stock/stock.module.js';
 
 @Module({
   imports: [
@@ -52,6 +56,10 @@ import { JobsModule } from './modules/jobs/jobs.module.js';
     JobWorkTypesModule,
     JobsModule,
     JobWorkTasksModule,
+    FinanceModule,
+    ExpenseCategoriesModule,
+    ExpensesModule,
+    StockModule,
     EmployeePortalModule,
     CustomerPortalModule,
     DashboardModule,
