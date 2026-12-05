@@ -18,7 +18,7 @@ import { StockService } from './stock.service.js';
 
 @ApiTags('stock-items')
 @ApiBearerAuth()
-@Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+@Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE)
 @Controller('stock/items')
 export class StockItemsController {
   constructor(private readonly service: StockService) {}

@@ -65,6 +65,23 @@ export enum StockMovementType {
   WASTAGE = 'WASTAGE',
 }
 
+export enum SalaryType {
+  DAILY = 'DAILY',
+  MONTHLY = 'MONTHLY',
+}
+
+export enum AttendanceStatus {
+  PRESENT = 'PRESENT',
+  ABSENT = 'ABSENT',
+}
+
+export enum SalaryPaymentMethod {
+  CASH = 'CASH',
+  BANK_TRANSFER = 'BANK_TRANSFER',
+  UPI = 'UPI',
+  CHEQUE = 'CHEQUE',
+}
+
 export interface AuthUser {
   id: number;
   name: string;
@@ -121,10 +138,77 @@ export interface Employee {
   designation?: string | null;
   username: string;
   status: UserStatus;
+  salaryType?: SalaryType;
+  salaryAmount?: number;
   assignmentCount?: number;
   incompleteTaskCount?: number;
   canDelete?: boolean;
   createdAt?: string;
+}
+
+export interface Attendance {
+  id: number;
+  employeeId: number;
+  employee?: Employee;
+  date: string;
+  status: AttendanceStatus;
+  remarks?: string | null;
+  markedByAdminId?: number | null;
+  createdAt?: string;
+}
+
+export interface SalaryPayment {
+  id: number;
+  employeeId: number;
+  employee?: Employee;
+  year: number;
+  month: number;
+  amount: number;
+  paymentMethod: SalaryPaymentMethod;
+  paymentDate: string;
+  notes?: string | null;
+  createdByAdminId?: number | null;
+  createdAt?: string;
+}
+
+export interface SalaryAdvance {
+  id: number;
+  employeeId: number;
+  employee?: Employee;
+  amount: number;
+  description: string;
+  advanceDate: string;
+  createdByAdminId?: number | null;
+  createdAt?: string;
+}
+
+export interface MonthlySalaryReportRow {
+  employeeId: number;
+  employeeName: string;
+  employeeCode: string;
+  salaryType: SalaryType;
+  salaryAmount: number;
+  presentDays: number;
+  absentDays: number;
+  payable: number;
+  paid: number;
+  advance: number;
+  balance: number;
+}
+
+export interface MonthlySalaryReportResponse {
+  year: number;
+  month: number;
+  summary: {
+    employeeCount: number;
+    totalPayable: number;
+    totalPaid: number;
+    totalAdvance: number;
+    totalBalance: number;
+    totalPresentDays: number;
+    totalAbsentDays: number;
+  };
+  rows: MonthlySalaryReportRow[];
 }
 
 export interface Customer {
@@ -359,4 +443,124 @@ export interface CustomerDashboardStats {
   jobsByStatus: { status: JobStatus; count: number }[];
   totalWorkTasks: number;
   workByStatus: { status: JobWorkTaskStatus; count: number }[];
+}
+
+export interface JobReportRow {
+  id: number;
+  jobNumber: string;
+  title: string;
+  customerId: number;
+  customerName?: string | null;
+  companyName?: string | null;
+  status: JobStatus;
+  priority: JobPriority;
+  dueDate?: string | null;
+  startDate?: string | null;
+  progress: number;
+  overdue: boolean;
+  createdAt?: string;
+}
+
+export interface JobReportResponse {
+  summary: {
+    total: number;
+    overdue: number;
+    byStatus: { status: JobStatus; count: number }[];
+  };
+  rows: JobReportRow[];
+}
+
+export interface EmployeeReportRow {
+  assignmentId: number;
+  employeeId: number;
+  employeeName?: string | null;
+  employeeCode?: string | null;
+  jobId?: number | null;
+  jobNumber?: string | null;
+  jobTitle?: string | null;
+  workType?: string | null;
+  status: JobWorkTaskStatus;
+  assignedAt?: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  remarks?: string | null;
+}
+
+export interface EmployeeReportResponse {
+  summary: {
+    totalAssignments: number;
+    byStatus: { status: JobWorkTaskStatus; count: number }[];
+    byEmployee: {
+      employeeId: number;
+      employeeName?: string | null;
+      employeeCode?: string | null;
+      pending: number;
+      inProgress: number;
+      onHold: number;
+      completed: number;
+      total: number;
+    }[];
+  };
+  rows: EmployeeReportRow[];
+}
+
+export interface ExpenseReportRow {
+  id: number;
+  title: string;
+  expenseDate: string;
+  category: string;
+  expenseAmount: number;
+  restAmount: number;
+  status: ExpenseStatus;
+  employeeId: number;
+  employeeName?: string | null;
+  employeeCode?: string | null;
+  jobId?: number | null;
+  jobNumber?: string | null;
+  remarks?: string | null;
+}
+
+export interface ExpenseReportResponse {
+  summary: {
+    total: number;
+    totalAmount: number;
+    byStatus: { status: ExpenseStatus; count: number; amount: number }[];
+    byCategory: { category: string; count: number; amount: number }[];
+  };
+  rows: ExpenseReportRow[];
+}
+
+export interface StockReportRow {
+  id: number;
+  name: string;
+  code: string;
+  unit: string;
+  isActive: boolean;
+  totalIn: number;
+  totalUsed: number;
+  totalWastage: number;
+  onHand: number;
+}
+
+export interface StockReportMovementRow {
+  id: number;
+  stockItemId: number;
+  itemName?: string | null;
+  type: StockMovementType;
+  quantity: number;
+  jobNumber?: string | null;
+  movedAt: string;
+  remarks?: string | null;
+}
+
+export interface StockReportResponse {
+  summary: {
+    itemCount: number;
+    totalIn: number;
+    totalUsed: number;
+    totalWastage: number;
+    totalOnHand: number;
+  };
+  rows: StockReportRow[];
+  movements: StockReportMovementRow[];
 }

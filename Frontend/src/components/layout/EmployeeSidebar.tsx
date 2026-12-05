@@ -16,12 +16,26 @@ const NAV: NavItem[] = [
   { href: '/employee/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
   { href: '/employee/my-work', label: 'My Work', icon: 'bi-hammer' },
   {
+    href: '/employee/salary',
+    label: 'Salary',
+    icon: 'bi-cash-stack',
+  },
+  {
     label: 'Finance',
     icon: 'bi-wallet2',
     children: [
       { href: '/employee/finance/balance', label: 'On Hand' },
       { href: '/employee/expenses', label: 'Expenses' },
       { href: '/employee/finance/returns', label: 'Cash Return' },
+    ],
+  },
+  {
+    label: 'Stock',
+    icon: 'bi-box-seam',
+    children: [
+      { href: '/employee/stock/items', label: 'Stock Items' },
+      { href: '/employee/stock/entries', label: 'Stock Entry' },
+      { href: '/employee/stock/wastage', label: 'Wastage' },
     ],
   },
   { href: '/employee/completed', label: 'Completed', icon: 'bi-check2-circle' },

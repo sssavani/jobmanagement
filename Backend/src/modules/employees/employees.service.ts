@@ -32,8 +32,20 @@ export class EmployeesService {
     private readonly usernameUniqueness: UsernameUniquenessService,
   ) {}
 
+  private stripSalaryFields<T extends Employee>(
+    emp: T,
+    includeSalary: boolean,
+  ): T {
+    if (!includeSalary) {
+      delete (emp as { salaryType?: unknown }).salaryType;
+      delete (emp as { salaryAmount?: unknown }).salaryAmount;
+    }
+    return emp;
+  }
+
   async findAll(
     query: EmployeeQueryDto,
+    includeSalary = false,
   ): Promise<PaginatedResult<Employee>> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
@@ -81,16 +93,22 @@ export class EmployeesService {
 
     const withFlags = data.map((emp) => {
       const incompleteTaskCount = incompleteMap.get(emp.id) ?? 0;
-      return Object.assign(emp, {
-        incompleteTaskCount,
-        canDelete: incompleteTaskCount === 0,
-      });
+      return this.stripSalaryFields(
+        Object.assign(emp, {
+          incompleteTaskCount,
+          canDelete: incompleteTaskCount === 0,
+        }),
+        includeSalary,
+      );
     });
 
     return buildPaginatedResult(withFlags, total, page, limit);
   }
 
-  async findOne(id: number): Promise<Employee & { assignmentSummary?: object }> {
+  async findOne(
+    id: number,
+    includeSalary = false,
+  ): Promise<Employee & { assignmentSummary?: object }> {
     const emp = await this.repo.findOne({ where: { id } });
     if (!emp) throw new NotFoundException('Employee not found');
 
@@ -101,34 +119,53 @@ export class EmployeesService {
       take: 20,
     });
 
-    return Object.assign(emp, {
-      currentAssignments,
-      assignmentCount: currentAssignments.length,
-    });
+    return this.stripSalaryFields(
+      Object.assign(emp, {
+        currentAssignments,
+        assignmentCount: currentAssignments.length,
+      }),
+      includeSalary,
+    );
   }
 
-  async create(dto: CreateEmployeeDto): Promise<Employee> {
+  async create(
+    dto: CreateEmployeeDto,
+    includeSalary = false,
+  ): Promise<Employee> {
     const username = dto.username.trim();
     await this.usernameUniqueness.assertAvailable(username);
 
     const emailDup = await this.repo.findOne({ where: { email: dto.email } });
     if (emailDup) throw new ConflictException('Email already exists');
 
-    const { password, ...rest } = dto;
+    const { password, salaryType, salaryAmount, ...rest } = dto;
     const employeeCode = await generateEmployeeCode(this.repo);
     const entity = this.repo.create({
       ...rest,
       username,
       employeeCode,
       passwordHash: await hashPassword(password),
+      ...(includeSalary
+        ? {
+            ...(salaryType !== undefined ? { salaryType } : {}),
+            ...(salaryAmount !== undefined ? { salaryAmount } : {}),
+          }
+        : {}),
     });
     const saved = await this.repo.save(entity);
-    return this.repo.findOneOrFail({ where: { id: saved.id } });
+    const created = await this.repo.findOneOrFail({ where: { id: saved.id } });
+    return this.stripSalaryFields(created, includeSalary);
   }
 
-  async update(id: number, dto: UpdateEmployeeDto): Promise<Employee> {
-    const emp = await this.findOne(id);
-    const { password, username, ...rest } = dto;
+  async update(
+    id: number,
+    dto: UpdateEmployeeDto,
+    includeSalary = false,
+  ): Promise<Employee> {
+    const emp = await this.repo.findOne({ where: { id } });
+    if (!emp) throw new NotFoundException('Employee not found');
+
+    const { password, username, salaryType, salaryAmount, ...rest } = dto;
 
     if (username !== undefined) {
       const nextUsername = username.trim();
@@ -147,11 +184,16 @@ export class EmployeesService {
     }
 
     Object.assign(emp, rest);
+    if (includeSalary) {
+      if (salaryType !== undefined) emp.salaryType = salaryType;
+      if (salaryAmount !== undefined) emp.salaryAmount = salaryAmount;
+    }
     if (password) {
       emp.passwordHash = await hashPassword(password);
     }
     await this.repo.save(emp);
-    return this.repo.findOneOrFail({ where: { id } });
+    const updated = await this.repo.findOneOrFail({ where: { id } });
+    return this.stripSalaryFields(updated, includeSalary);
   }
 
   async remove(id: number): Promise<{ success: boolean }> {

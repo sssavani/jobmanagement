@@ -22,6 +22,17 @@ const NAV: NavItem[] = [
   { href: '/admin/employees', label: 'Employee', icon: 'bi-people' },
   { href: '/admin/assignments', label: 'Assignment', icon: 'bi-person-check' },
   {
+    label: 'Salary',
+    icon: 'bi-cash-stack',
+    superOnly: true,
+    children: [
+      { href: '/admin/salary/attendance', label: 'Attendance' },
+      { href: '/admin/salary/payments', label: 'Payments' },
+      { href: '/admin/salary/advances', label: 'Advance' },
+      { href: '/admin/reports/salary', label: 'Monthly report' },
+    ],
+  },
+  {
     label: 'Finance',
     icon: 'bi-wallet2',
     children: [
@@ -41,7 +52,16 @@ const NAV: NavItem[] = [
     ],
   },
   { href: '/admin/work-types', label: 'Work Types', icon: 'bi-list-check' },
-  { href: '/admin/reports', label: 'Reports', icon: 'bi-graph-up' },
+  {
+    label: 'Reports',
+    icon: 'bi-graph-up',
+    children: [
+      { href: '/admin/reports/jobs', label: 'Job' },
+      { href: '/admin/reports/employees', label: 'Employee' },
+      { href: '/admin/reports/expenses', label: 'Expense' },
+      { href: '/admin/reports/stock', label: 'Stock' },
+    ],
+  },
   { href: '/admin/admin-users', label: 'Admin Users', icon: 'bi-shield-lock', superOnly: true },
 ];
 

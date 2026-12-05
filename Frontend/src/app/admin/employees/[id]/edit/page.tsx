@@ -9,6 +9,7 @@ import { EmployeeForm } from '@/components/forms/EmployeeForm';
 import { fetchEmployee, updateEmployee } from '@/lib/api/employees';
 import type { EmployeeFormValues } from '@/lib/schemas/employee';
 import type { Employee } from '@/types';
+import { SalaryType } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 
 export default function EditEmployeePage() {
@@ -74,6 +75,8 @@ function EditEmployeeContent() {
           department: employee.department ?? '',
           designation: employee.designation ?? '',
           status: employee.status,
+          salaryType: employee.salaryType ?? SalaryType.DAILY,
+          salaryAmount: Number(employee.salaryAmount ?? 0),
         }}
         onSubmit={onSubmit}
         onCancel={() => router.push('/admin/employees')}

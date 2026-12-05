@@ -18,8 +18,10 @@ import {
 import type { Employee } from '@/types';
 import { UserStatus } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function EmployeesPage() {
+  const { isSuperAdmin } = useAuth();
   const [rows, setRows] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -139,6 +141,16 @@ export default function EmployeesPage() {
             { key: 'code', header: 'Code', render: (r) => r.employeeCode },
             { key: 'name', header: 'Name', render: (r) => r.name },
             { key: 'dept', header: 'Department', render: (r) => r.department ?? '—' },
+            ...(isSuperAdmin
+              ? [
+                  {
+                    key: 'salary',
+                    header: 'Salary',
+                    render: (r: Employee) =>
+                      `${r.salaryType ?? 'DAILY'} / ${Number(r.salaryAmount ?? 0)}`,
+                  },
+                ]
+              : []),
             { key: 'user', header: 'Username', render: (r) => r.username },
             {
               key: 'status',

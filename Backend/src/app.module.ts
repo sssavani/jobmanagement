@@ -21,6 +21,8 @@ import { JobAttachmentsModule } from './modules/job-attachments/job-attachments.
 import { JobWorkTasksModule } from './modules/job-work-tasks/job-work-tasks.module.js';
 import { JobWorkTypesModule } from './modules/job-work-types/job-work-types.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
+import { SalaryModule } from './modules/salary/salary.module.js';
 import { StockModule } from './modules/stock/stock.module.js';
 
 @Module({
@@ -60,6 +62,8 @@ import { StockModule } from './modules/stock/stock.module.js';
     ExpenseCategoriesModule,
     ExpensesModule,
     StockModule,
+    SalaryModule,
+    ReportsModule,
     EmployeePortalModule,
     CustomerPortalModule,
     DashboardModule,

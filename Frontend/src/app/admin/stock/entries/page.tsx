@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Button } from 'react-bootstrap';
 import { toast } from 'react-toastify';
@@ -8,22 +8,71 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
-import { deleteStockMovement, fetchStockMovements } from '@/lib/api/stock';
-import type { StockMovement } from '@/types';
+import {
+  deleteStockMovement,
+  fetchStockItems,
+  fetchStockMovements,
+} from '@/lib/api/stock';
+import type { StockItem, StockMovement } from '@/types';
 import { StockMovementType } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 import { format } from 'date-fns';
 
 export default function StockEntriesPage() {
   const [rows, setRows] = useState<StockMovement[]>([]);
+  const [items, setItems] = useState<StockItem[]>([]);
+  const [wastageRows, setWastageRows] = useState<StockMovement[]>([]);
+  const [usedRows, setUsedRows] = useState<StockMovement[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<StockMovement | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
+  const remainingByItemId = useMemo(() => {
+    const map = new Map<number, { onHand: number; unit: string }>();
+    for (const item of items) {
+      map.set(item.id, {
+        onHand: Number(item.onHand ?? 0),
+        unit: item.unit,
+      });
+    }
+    return map;
+  }, [items]);
+
+  const wastageByItemId = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const row of wastageRows) {
+      map.set(
+        row.stockItemId,
+        (map.get(row.stockItemId) ?? 0) + Number(row.quantity),
+      );
+    }
+    return map;
+  }, [wastageRows]);
+
+  const usedByItemId = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const row of usedRows) {
+      map.set(
+        row.stockItemId,
+        (map.get(row.stockItemId) ?? 0) + Number(row.quantity),
+      );
+    }
+    return map;
+  }, [usedRows]);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setRows(await fetchStockMovements({ type: StockMovementType.IN }));
+      const [movements, stockItems, wastage, used] = await Promise.all([
+        fetchStockMovements({ type: StockMovementType.IN }),
+        fetchStockItems(),
+        fetchStockMovements({ type: StockMovementType.WASTAGE }),
+        fetchStockMovements({ type: StockMovementType.JOB_USE }),
+      ]);
+      setRows(movements);
+      setItems(stockItems);
+      setWastageRows(wastage);
+      setUsedRows(used);
     } catch (e) {
       toast.error(getApiErrorMessage(e));
     } finally {
@@ -89,6 +138,33 @@ export default function StockEntriesPage() {
               header: 'Quantity',
               render: (r) =>
                 `${Number(r.quantity)} ${r.stockItem?.unit ?? ''}`.trim(),
+            },
+            {
+              key: 'used',
+              header: 'Used',
+              render: (r) => {
+                const qty = usedByItemId.get(r.stockItemId) ?? 0;
+                const unit = r.stockItem?.unit ?? '';
+                return `${qty} ${unit}`.trim();
+              },
+            },
+            {
+              key: 'wastage',
+              header: 'Wastage',
+              render: (r) => {
+                const qty = wastageByItemId.get(r.stockItemId) ?? 0;
+                const unit = r.stockItem?.unit ?? '';
+                return `${qty} ${unit}`.trim();
+              },
+            },
+            {
+              key: 'remaining',
+              header: 'Remaining',
+              render: (r) => {
+                const bal = remainingByItemId.get(r.stockItemId);
+                if (!bal) return '—';
+                return `${bal.onHand} ${bal.unit}`.trim();
+              },
             },
             {
               key: 'remarks',

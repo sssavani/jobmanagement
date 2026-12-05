@@ -19,6 +19,8 @@ const STATUS_COLORS: Record<string, string> = {
   MEDIUM: 'primary',
   HIGH: 'warning',
   URGENT: 'danger',
+  PRESENT: 'success',
+  ABSENT: 'danger',
 };
 
 export function StatusBadge({ status }: { status: string }) {

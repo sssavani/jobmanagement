@@ -3,8 +3,9 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Card, Form } from 'react-bootstrap';
+import { useAuth } from '@/contexts/AuthContext';
 import { employeeSchema, type EmployeeFormValues } from '@/lib/schemas/employee';
-import { UserStatus } from '@/types';
+import { SalaryType, UserStatus } from '@/types';
 
 type EmployeeFormProps = {
   initialValues?: Partial<EmployeeFormValues>;
@@ -19,6 +20,7 @@ export function EmployeeForm({
   onSubmit,
   onCancel,
 }: EmployeeFormProps) {
+  const { isSuperAdmin } = useAuth();
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
     defaultValues: {
@@ -31,6 +33,8 @@ export function EmployeeForm({
       department: '',
       designation: '',
       status: UserStatus.ACTIVE,
+      salaryType: SalaryType.DAILY,
+      salaryAmount: 0,
       ...initialValues,
     },
   });
@@ -40,6 +44,11 @@ export function EmployeeForm({
     if (!isEdit && !password) {
       form.setError('password', { message: 'Password is required' });
       form.setError('confirmPassword', { message: 'Confirm password is required' });
+      return;
+    }
+    if (!isSuperAdmin) {
+      const { salaryType: _t, salaryAmount: _a, ...rest } = values;
+      await onSubmit(rest as EmployeeFormValues);
       return;
     }
     await onSubmit(values);
@@ -99,6 +108,36 @@ export function EmployeeForm({
               <Form.Label>Designation</Form.Label>
               <Form.Control {...form.register('designation')} />
             </div>
+            {isSuperAdmin ? (
+              <>
+                <div className="col-md-6">
+                  <Form.Label>Salary type</Form.Label>
+                  <Form.Select
+                    {...form.register('salaryType')}
+                    isInvalid={!!form.formState.errors.salaryType}
+                  >
+                    <option value={SalaryType.DAILY}>Daily</option>
+                    <option value={SalaryType.MONTHLY}>Monthly</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">
+                    {form.formState.errors.salaryType?.message}
+                  </Form.Control.Feedback>
+                </div>
+                <div className="col-md-6">
+                  <Form.Label>Salary amount</Form.Label>
+                  <Form.Control
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    {...form.register('salaryAmount')}
+                    isInvalid={!!form.formState.errors.salaryAmount}
+                  />
+                  <Form.Control.Feedback type="invalid">
+                    {form.formState.errors.salaryAmount?.message}
+                  </Form.Control.Feedback>
+                </div>
+              </>
+            ) : null}
             {isEdit ? (
               <div className="col-md-6">
                 <Form.Label>Status</Form.Label>

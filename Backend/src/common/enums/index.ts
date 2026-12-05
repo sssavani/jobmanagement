@@ -72,3 +72,20 @@ export enum StockMovementType {
   JOB_USE = 'JOB_USE',
   WASTAGE = 'WASTAGE',
 }
+
+export enum SalaryType {
+  DAILY = 'DAILY',
+  MONTHLY = 'MONTHLY',
+}
+
+export enum AttendanceStatus {
+  PRESENT = 'PRESENT',
+  ABSENT = 'ABSENT',
+}
+
+export enum SalaryPaymentMethod {
+  CASH = 'CASH',
+  BANK_TRANSFER = 'BANK_TRANSFER',
+  UPI = 'UPI',
+  CHEQUE = 'CHEQUE',
+}

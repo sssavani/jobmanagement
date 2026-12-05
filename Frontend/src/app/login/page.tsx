@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Card, Form, Alert } from 'react-bootstrap';
+import { Alert, Button, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { loginSchema, type LoginFormValues } from '@/lib/schemas/login';
 import { useAuth } from '@/contexts/AuthContext';
@@ -31,57 +31,75 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login-page px-3">
-      <Card className="login-card">
-        <Card.Body className="p-4">
-          <div className="text-center mb-4">
-            <i
-              className="bi bi-gear-wide-connected fs-1"
-              style={{ color: 'var(--jms-accent)' }}
-            />
-            <h1 className="h4 fw-bold mt-2 mb-0" style={{ color: 'var(--jms-primary)' }}>
-              Featherfold
-            </h1>
-            <p className="text-muted small mb-0">Sign in to your account</p>
+    <div className="login-page">
+      <div className="login-atmosphere" aria-hidden="true">
+        <div className="login-corrugation" />
+        <div className="login-glow login-glow--a" />
+        <div className="login-glow login-glow--b" />
+        <div className="login-fold login-fold--1" />
+        <div className="login-fold login-fold--2" />
+        <div className="login-fold login-fold--3" />
+      </div>
+
+      <div className="login-stage">
+        <section className="login-brand-panel">
+          <p className="login-eyebrow">Craft &amp; packaging production</p>
+          <h1 className="login-brand">Featherfold</h1>
+        </section>
+
+        <section className="login-form-panel" aria-label="Sign in">
+          <div className="login-form-inner">
+            <h2 className="login-form-title">Sign in</h2>
+            <p className="login-form-copy">
+              Use your Featherfold username to open the production portal.
+            </p>
+
+            {error ? <Alert variant="danger">{error}</Alert> : null}
+
+            <Form onSubmit={handleSubmit(onSubmit)} noValidate>
+              <Form.Group className="mb-3">
+                <Form.Label>Username</Form.Label>
+                <Form.Control
+                  className="login-input"
+                  autoComplete="username"
+                  isInvalid={!!errors.username}
+                  {...register('username')}
+                />
+                <Form.Control.Feedback type="invalid">
+                  {errors.username?.message}
+                </Form.Control.Feedback>
+              </Form.Group>
+              <Form.Group className="mb-4">
+                <Form.Label>Password</Form.Label>
+                <Form.Control
+                  className="login-input"
+                  type="password"
+                  autoComplete="current-password"
+                  isInvalid={!!errors.password}
+                  {...register('password')}
+                />
+                <Form.Control.Feedback type="invalid">
+                  {errors.password?.message}
+                </Form.Control.Feedback>
+              </Form.Group>
+              <Button
+                type="submit"
+                className="login-submit w-100"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm me-2" />
+                    Opening floor…
+                  </>
+                ) : (
+                  'Enter workspace'
+                )}
+              </Button>
+            </Form>
           </div>
-          {error ? <Alert variant="danger">{error}</Alert> : null}
-          <Form onSubmit={handleSubmit(onSubmit)} noValidate>
-            <Form.Group className="mb-3">
-              <Form.Label>Username</Form.Label>
-              <Form.Control
-                autoComplete="username"
-                isInvalid={!!errors.username}
-                {...register('username')}
-              />
-              <Form.Control.Feedback type="invalid">
-                {errors.username?.message}
-              </Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group className="mb-4">
-              <Form.Label>Password</Form.Label>
-              <Form.Control
-                type="password"
-                autoComplete="current-password"
-                isInvalid={!!errors.password}
-                {...register('password')}
-              />
-              <Form.Control.Feedback type="invalid">
-                {errors.password?.message}
-              </Form.Control.Feedback>
-            </Form.Group>
-            <Button type="submit" className="w-100" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <span className="spinner-border spinner-border-sm me-2" />
-                  Signing in…
-                </>
-              ) : (
-                'Sign in'
-              )}
-            </Button>
-          </Form>
-        </Card.Body>
-      </Card>
+        </section>
+      </div>
     </div>
   );
 }

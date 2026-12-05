@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UserStatus } from '@/types';
+import { SalaryType, UserStatus } from '@/types';
 
 export const employeeSchema = z
   .object({
@@ -12,6 +12,8 @@ export const employeeSchema = z
     password: z.string().optional(),
     confirmPassword: z.string().optional(),
     status: z.nativeEnum(UserStatus).optional(),
+    salaryType: z.nativeEnum(SalaryType).default(SalaryType.DAILY),
+    salaryAmount: z.coerce.number().min(0),
   })
   .superRefine((data, ctx) => {
     const password = data.password?.trim() ?? '';
