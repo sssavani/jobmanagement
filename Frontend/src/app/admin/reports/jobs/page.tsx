@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Button, Col, Form, Row } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatCard } from '@/components/ui/StatCard';
@@ -20,6 +20,10 @@ export default function JobReportPage() {
   const [data, setData] = useState<JobReportResponse | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fromInput, setFromInput] = useState('');
+  const [toInput, setToInput] = useState('');
+  const [statusInput, setStatusInput] = useState('');
+  const [customerIdInput, setCustomerIdInput] = useState(0);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [status, setStatus] = useState('');
@@ -62,28 +66,37 @@ export default function JobReportPage() {
     <>
       <PageHeader title="Job report" subtitle="Jobs by status, progress, and due date" />
 
-      <Row className="g-3 mb-3">
-        <Col md={3}>
+      <Form
+        className="row g-3 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setFrom(fromInput);
+          setTo(toInput);
+          setStatus(statusInput);
+          setCustomerId(customerIdInput);
+        }}
+      >
+        <Col md={2}>
           <Form.Label>From</Form.Label>
           <Form.Control
             type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
+            value={fromInput}
+            onChange={(e) => setFromInput(e.target.value)}
           />
         </Col>
-        <Col md={3}>
+        <Col md={2}>
           <Form.Label>To</Form.Label>
           <Form.Control
             type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
+            value={toInput}
+            onChange={(e) => setToInput(e.target.value)}
           />
         </Col>
         <Col md={3}>
           <Form.Label>Status</Form.Label>
           <Form.Select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            value={statusInput}
+            onChange={(e) => setStatusInput(e.target.value)}
           >
             <option value="">All statuses</option>
             {Object.values(JobStatus).map((s) => (
@@ -96,8 +109,8 @@ export default function JobReportPage() {
         <Col md={3}>
           <Form.Label>Customer</Form.Label>
           <Form.Select
-            value={customerId}
-            onChange={(e) => setCustomerId(Number(e.target.value))}
+            value={customerIdInput}
+            onChange={(e) => setCustomerIdInput(Number(e.target.value))}
           >
             <option value={0}>All customers</option>
             {customers.map((c) => (
@@ -107,7 +120,13 @@ export default function JobReportPage() {
             ))}
           </Form.Select>
         </Col>
-      </Row>
+        <Col md={2}>
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </Col>
+      </Form>
 
       {loading || !data ? (
         <LoadingSpinner />

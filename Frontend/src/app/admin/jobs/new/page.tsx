@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Card, Form, ListGroup } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
 import { createJobSchema, type CreateJobFormValues } from '@/lib/schemas/job';
@@ -126,8 +127,9 @@ export default function NewJobPage() {
   return (
     <>
       <PageHeader
-        title="Create job"
+        title="Add job"
         subtitle="Select customer, work types, schedule, and attachments"
+        actions={<BackButton href="/admin/jobs" />}
       />
       <Card className="border-0 shadow-sm">
         <Card.Body>
@@ -154,11 +156,11 @@ export default function NewJobPage() {
                   isInvalid={!!form.formState.errors.title}
                 />
               </div>
-              <div className="col-12">
+              <div className="col-md-6">
                 <Form.Label>Description</Form.Label>
                 <Form.Control as="textarea" rows={2} {...form.register('description')} />
               </div>
-              <div className="col-12">
+              <div className="col-md-6">
                 <Form.Label>Specifications</Form.Label>
                 <Form.Control
                   as="textarea"
@@ -167,7 +169,7 @@ export default function NewJobPage() {
                   placeholder="Job specifications / artwork notes"
                 />
               </div>
-              <div className="col-md-4">
+              <div className="col-md-6">
                 <Form.Label>Priority</Form.Label>
                 <Form.Select {...form.register('priority')}>
                   {['LOW', 'MEDIUM', 'HIGH', 'URGENT'].map((p) => (
@@ -177,19 +179,19 @@ export default function NewJobPage() {
                   ))}
                 </Form.Select>
               </div>
-              <div className="col-md-4">
-                <Form.Label>Start date</Form.Label>
-                <Form.Control type="date" {...form.register('startDate')} />
-              </div>
-              <div className="col-md-4">
-                <Form.Label>Due date</Form.Label>
-                <Form.Control type="date" {...form.register('dueDate')} />
-              </div>
-              <div className="col-md-4">
+              <div className="col-md-6">
                 <Form.Label>Quantity</Form.Label>
                 <Form.Control type="number" step="0.01" {...form.register('quantity')} />
               </div>
-              <div className="col-12">
+              <div className="col-md-6">
+                <Form.Label>Start date</Form.Label>
+                <Form.Control type="date" {...form.register('startDate')} />
+              </div>
+              <div className="col-md-6">
+                <Form.Label>Due date</Form.Label>
+                <Form.Control type="date" {...form.register('dueDate')} />
+              </div>
+              <div className="col-md-6">
                 <Form.Label>Work types</Form.Label>
                 <SearchableMultiSelect
                   options={workTypeOptions}
@@ -213,7 +215,7 @@ export default function NewJobPage() {
                 )}
               </div>
 
-              <div className="col-12">
+              <div className="col-md-6">
                 <Form.Label>Attachments</Form.Label>
                 <Form.Control
                   type="file"
@@ -258,17 +260,17 @@ export default function NewJobPage() {
               <Button type="submit" disabled={submitting || form.formState.isSubmitting}>
                 {submitting
                   ? files.length
-                    ? 'Creating & uploading…'
-                    : 'Creating…'
-                  : 'Create job'}
+                    ? 'Adding & uploading…'
+                    : 'Adding…'
+                  : 'Add job'}
               </Button>
               <Button
                 variant="outline-secondary"
                 type="button"
                 disabled={submitting}
-                onClick={() => router.back()}
+                onClick={() => router.push('/admin/jobs')}
               >
-                Cancel
+                Back
               </Button>
             </div>
           </Form>

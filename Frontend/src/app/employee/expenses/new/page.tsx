@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { ExpenseForm } from '@/components/forms/ExpenseForm';
 import { createMyExpense, uploadMyExpenseBill } from '@/lib/api/expenses';
 import { useAuth } from '@/contexts/AuthContext';
@@ -40,6 +41,7 @@ export default function NewMyExpensePage() {
       <PageHeader
         title="Add expense"
         subtitle="Expense is saved to your account automatically"
+        actions={<BackButton href="/employee/expenses" />}
       />
       <ExpenseForm
         hideEmployee

@@ -1,23 +1,108 @@
-:root {
+:root,
+[data-theme='forest'] {
   --jms-primary: #1f3d34;
   --jms-primary-dark: #14201c;
   --jms-accent: #b8894c;
   --jms-accent-hover: #9a7040;
+  --jms-accent-contrast: #14201c;
   --jms-bg: #eef2ef;
   --jms-surface: #fffdf8;
   --jms-text: #1c2b24;
   --jms-muted: #5c6b63;
   --jms-border: rgba(31, 61, 52, 0.12);
+  --jms-sidebar-from: #1f322c;
+  --jms-sidebar-to: #14201c;
+  --jms-sidebar-glow: rgba(184, 137, 76, 0.18);
+  --jms-sidebar-border: rgba(212, 180, 131, 0.12);
+  --jms-sidebar-text: #e7efe9;
+  --jms-sidebar-brand: #f7f4ee;
+  --jms-bg-glow-1: rgba(184, 137, 76, 0.08);
+  --jms-bg-glow-2: rgba(31, 61, 52, 0.06);
+  --jms-focus-ring: rgba(184, 137, 76, 0.2);
+  --jms-table-stripe: rgba(31, 61, 52, 0.03);
+  --jms-table-hover: rgba(184, 137, 76, 0.08);
   --jms-sidebar-width: 260px;
   --font-body: var(--font-inter), 'Inter', sans-serif;
+}
+
+[data-theme='ocean'] {
+  --jms-primary: #1a4a5c;
+  --jms-primary-dark: #0f2f3b;
+  --jms-accent: #2a9d8f;
+  --jms-accent-hover: #21867a;
+  --jms-accent-contrast: #062a28;
+  --jms-bg: #eef5f7;
+  --jms-surface: #f8fcfd;
+  --jms-text: #14303a;
+  --jms-muted: #5a717a;
+  --jms-border: rgba(26, 74, 92, 0.14);
+  --jms-sidebar-from: #163d4c;
+  --jms-sidebar-to: #0f2f3b;
+  --jms-sidebar-glow: rgba(42, 157, 143, 0.22);
+  --jms-sidebar-border: rgba(42, 157, 143, 0.16);
+  --jms-sidebar-text: #e6f4f2;
+  --jms-sidebar-brand: #f3fbfa;
+  --jms-bg-glow-1: rgba(42, 157, 143, 0.1);
+  --jms-bg-glow-2: rgba(26, 74, 92, 0.07);
+  --jms-focus-ring: rgba(42, 157, 143, 0.25);
+  --jms-table-stripe: rgba(26, 74, 92, 0.03);
+  --jms-table-hover: rgba(42, 157, 143, 0.1);
+}
+
+[data-theme='slate'] {
+  --jms-primary: #334155;
+  --jms-primary-dark: #1e293b;
+  --jms-accent: #0ea5e9;
+  --jms-accent-hover: #0284c7;
+  --jms-accent-contrast: #082f49;
+  --jms-bg: #f1f5f9;
+  --jms-surface: #ffffff;
+  --jms-text: #0f172a;
+  --jms-muted: #64748b;
+  --jms-border: rgba(51, 65, 85, 0.14);
+  --jms-sidebar-from: #1e293b;
+  --jms-sidebar-to: #0f172a;
+  --jms-sidebar-glow: rgba(14, 165, 233, 0.18);
+  --jms-sidebar-border: rgba(148, 163, 184, 0.18);
+  --jms-sidebar-text: #e2e8f0;
+  --jms-sidebar-brand: #f8fafc;
+  --jms-bg-glow-1: rgba(14, 165, 233, 0.08);
+  --jms-bg-glow-2: rgba(51, 65, 85, 0.06);
+  --jms-focus-ring: rgba(14, 165, 233, 0.22);
+  --jms-table-stripe: rgba(51, 65, 85, 0.03);
+  --jms-table-hover: rgba(14, 165, 233, 0.08);
+}
+
+[data-theme='dusk'] {
+  --jms-primary: #7c9a88;
+  --jms-primary-dark: #5f7a6a;
+  --jms-accent: #d4a574;
+  --jms-accent-hover: #c4925f;
+  --jms-accent-contrast: #1a1510;
+  --jms-bg: #161b19;
+  --jms-surface: #1e2622;
+  --jms-text: #e8eee9;
+  --jms-muted: #9aaba0;
+  --jms-border: rgba(232, 238, 233, 0.12);
+  --jms-sidebar-from: #121816;
+  --jms-sidebar-to: #0c100e;
+  --jms-sidebar-glow: rgba(212, 165, 116, 0.14);
+  --jms-sidebar-border: rgba(212, 165, 116, 0.12);
+  --jms-sidebar-text: #d7e0da;
+  --jms-sidebar-brand: #f0f4f1;
+  --jms-bg-glow-1: rgba(212, 165, 116, 0.06);
+  --jms-bg-glow-2: rgba(124, 154, 136, 0.06);
+  --jms-focus-ring: rgba(212, 165, 116, 0.22);
+  --jms-table-stripe: rgba(232, 238, 233, 0.03);
+  --jms-table-hover: rgba(212, 165, 116, 0.1);
 }
 
 body {
   margin: 0;
   background-color: var(--jms-bg);
   background-image:
-    radial-gradient(ellipse 70% 40% at 100% 0%, rgba(184, 137, 76, 0.08), transparent 55%),
-    radial-gradient(ellipse 50% 35% at 0% 100%, rgba(31, 61, 52, 0.06), transparent 50%);
+    radial-gradient(ellipse 70% 40% at 100% 0%, var(--jms-bg-glow-1), transparent 55%),
+    radial-gradient(ellipse 50% 35% at 0% 100%, var(--jms-bg-glow-2), transparent 50%);
   background-attachment: fixed;
   color: var(--jms-text);
   min-height: 100vh;
@@ -74,11 +159,11 @@ a:hover {
 .btn-accent {
   --bs-btn-bg: var(--jms-accent);
   --bs-btn-border-color: var(--jms-accent);
-  --bs-btn-color: #14201c;
+  --bs-btn-color: var(--jms-accent-contrast);
   --bs-btn-hover-bg: var(--jms-accent-hover);
   --bs-btn-hover-border-color: var(--jms-accent-hover);
   --bs-btn-hover-color: #fff;
-  color: #14201c;
+  color: var(--jms-accent-contrast);
 }
 
 .text-accent {
@@ -92,7 +177,7 @@ a:hover {
 .form-control:focus,
 .form-select:focus {
   border-color: var(--jms-accent);
-  box-shadow: 0 0 0 0.2rem rgba(184, 137, 76, 0.2);
+  box-shadow: 0 0 0 0.2rem var(--jms-focus-ring);
 }
 
 .portal-shell {
@@ -103,9 +188,9 @@ a:hover {
 .portal-sidebar {
   width: var(--jms-sidebar-width);
   background:
-    radial-gradient(ellipse 120% 60% at 0% 0%, rgba(184, 137, 76, 0.18), transparent 55%),
-    linear-gradient(180deg, #1f322c 0%, var(--jms-primary-dark) 100%);
-  color: #e7efe9;
+    radial-gradient(ellipse 120% 60% at 0% 0%, var(--jms-sidebar-glow), transparent 55%),
+    linear-gradient(180deg, var(--jms-sidebar-from) 0%, var(--jms-sidebar-to) 100%);
+  color: var(--jms-sidebar-text);
   flex-shrink: 0;
   position: fixed;
   top: 0;
@@ -113,7 +198,7 @@ a:hover {
   bottom: 0;
   z-index: 1040;
   overflow-y: auto;
-  border-right: 1px solid rgba(212, 180, 131, 0.12);
+  border-right: 1px solid var(--jms-sidebar-border);
 }
 
 .portal-main {
@@ -130,20 +215,20 @@ a:hover {
 
 .sidebar-brand {
   padding: 1.25rem 1rem;
-  border-bottom: 1px solid rgba(212, 180, 131, 0.16);
+  border-bottom: 1px solid var(--jms-sidebar-border);
   font-weight: 700;
   letter-spacing: -0.02em;
   font-size: 1.15rem;
-  color: #f7f4ee;
+  color: var(--jms-sidebar-brand);
 }
 
 .sidebar-brand .small {
-  color: rgba(231, 239, 233, 0.7);
+  color: color-mix(in srgb, var(--jms-sidebar-text) 70%, transparent);
   letter-spacing: 0.04em;
 }
 
 .sidebar-nav .nav-link {
-  color: rgba(231, 239, 233, 0.78);
+  color: color-mix(in srgb, var(--jms-sidebar-text) 82%, transparent);
   border-radius: 0.4rem;
   margin: 0.125rem 0.5rem;
   padding: 0.55rem 0.75rem;
@@ -153,13 +238,13 @@ a:hover {
 }
 
 .sidebar-nav .nav-link:hover {
-  background: rgba(247, 244, 238, 0.08);
-  color: #f7f4ee;
+  background: color-mix(in srgb, var(--jms-sidebar-brand) 10%, transparent);
+  color: var(--jms-sidebar-brand);
 }
 
 .sidebar-nav .nav-link.active {
   background: var(--jms-accent);
-  color: #14201c;
+  color: var(--jms-accent-contrast);
   font-weight: 600;
 }
 
@@ -170,8 +255,8 @@ a:hover {
 }
 
 .sidebar-group-toggle.active-group {
-  color: #f7f4ee;
-  background: rgba(247, 244, 238, 0.08);
+  color: var(--jms-sidebar-brand);
+  background: color-mix(in srgb, var(--jms-sidebar-brand) 10%, transparent);
 }
 
 .sidebar-submenu {
@@ -185,7 +270,7 @@ a:hover {
 }
 
 .topbar {
-  background: rgba(255, 253, 248, 0.92);
+  background: color-mix(in srgb, var(--jms-surface) 92%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--jms-border);
   padding: 0.75rem 1.5rem;
@@ -195,6 +280,10 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 1020;
+}
+
+.theme-switcher-toggle::after {
+  margin-left: 0.4rem;
 }
 
 .topbar .fw-semibold.text-secondary {
@@ -218,8 +307,45 @@ a:hover {
   --bs-table-bg: var(--jms-surface);
   --bs-table-color: var(--jms-text);
   --bs-table-border-color: var(--jms-border);
-  --bs-table-striped-bg: rgba(31, 61, 52, 0.03);
-  --bs-table-hover-bg: rgba(184, 137, 76, 0.08);
+  --bs-table-striped-bg: var(--jms-table-stripe);
+  --bs-table-hover-bg: var(--jms-table-hover);
+}
+
+[data-theme='dusk'] .topbar,
+[data-theme='dusk'] .card,
+[data-theme='dusk'] .table,
+[data-theme='dusk'] .modal-content,
+[data-theme='dusk'] .dropdown-menu {
+  color: var(--jms-text);
+}
+
+[data-theme='dusk'] .dropdown-menu {
+  background: var(--jms-surface);
+  border-color: var(--jms-border);
+}
+
+[data-theme='dusk'] .dropdown-item {
+  color: var(--jms-text);
+}
+
+[data-theme='dusk'] .dropdown-item:hover,
+[data-theme='dusk'] .dropdown-item:focus,
+[data-theme='dusk'] .dropdown-item.active {
+  background: var(--jms-table-hover);
+  color: var(--jms-text);
+}
+
+[data-theme='dusk'] .form-control,
+[data-theme='dusk'] .form-select {
+  background-color: #151a18;
+  border-color: var(--jms-border);
+  color: var(--jms-text);
+}
+
+[data-theme='dusk'] .table > :not(caption) > * > * {
+  background-color: var(--jms-surface);
+  color: var(--jms-text);
+  border-color: var(--jms-border);
 }
 
 .page-header-title {

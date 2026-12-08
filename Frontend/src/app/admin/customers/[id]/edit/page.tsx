@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { CustomerForm } from '@/components/forms/CustomerForm';
 import { fetchCustomer, updateCustomer } from '@/lib/api/customers';
@@ -62,7 +63,11 @@ function EditCustomerContent() {
 
   return (
     <>
-      <PageHeader title="Edit customer" subtitle={formatCustomerLabel(customer)} />
+      <PageHeader
+        title="Edit customer"
+        subtitle={formatCustomerLabel(customer)}
+        actions={<BackButton href="/admin/customers" />}
+      />
       <CustomerForm
         isEdit
         initialValues={{

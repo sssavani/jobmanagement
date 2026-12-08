@@ -24,6 +24,9 @@ export default function AdminCashReturnsPage() {
     {},
   );
   const [loading, setLoading] = useState(true);
+  const [statusInput, setStatusInput] = useState<CashReturnStatus | ''>(
+    CashReturnStatus.PENDING,
+  );
   const [status, setStatus] = useState<CashReturnStatus | ''>(
     CashReturnStatus.PENDING,
   );
@@ -99,26 +102,41 @@ export default function AdminCashReturnsPage() {
         actions={
           <Link href="/admin/finance/returns/new" className="btn btn-primary">
             <i className="bi bi-plus-lg me-1" />
-            Record return
+            Add Return
           </Link>
         }
       />
-      <Form.Select
-        className="mb-3"
-        style={{ maxWidth: 220 }}
-        value={status}
-        onChange={(e) => {
-          setStatus(e.target.value as CashReturnStatus | '');
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setStatus(statusInput);
           setPage(1);
         }}
       >
-        <option value="">All statuses</option>
-        {Object.values(CashReturnStatus).map((s) => (
-          <option key={s} value={s}>
-            {s}
-          </option>
-        ))}
-      </Form.Select>
+        <div className="col-md-3">
+          <Form.Label>Status</Form.Label>
+          <Form.Select
+            value={statusInput}
+            onChange={(e) =>
+              setStatusInput(e.target.value as CashReturnStatus | '')
+            }
+          >
+            <option value="">All statuses</option>
+            {Object.values(CashReturnStatus).map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
       {loading ? (
         <LoadingSpinner />
       ) : (

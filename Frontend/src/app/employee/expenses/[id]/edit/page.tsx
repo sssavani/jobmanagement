@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ExpenseForm } from '@/components/forms/ExpenseForm';
 import {
@@ -81,7 +82,11 @@ function EditMyExpenseContent() {
 
   return (
     <>
-      <PageHeader title="Edit expense" subtitle={expense.title} />
+      <PageHeader
+        title="Edit expense"
+        subtitle={expense.title}
+        actions={<BackButton href={`/employee/expenses/${id}`} />}
+      />
       <ExpenseForm
         isEdit
         hideEmployee

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Button, Col, Form, Row } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -34,13 +34,19 @@ const MONTHS = [
 export default function EmployeeSalaryPage() {
   const [data, setData] = useState<EmployeeSalaryStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [yearInput, setYearInput] = useState(0);
+  const [monthInput, setMonthInput] = useState(0);
   const [year, setYear] = useState(0);
   const [month, setMonth] = useState(0);
 
   useEffect(() => {
     const now = new Date();
-    setYear((y) => y || now.getFullYear());
-    setMonth((m) => m || now.getMonth() + 1);
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    setYearInput((v) => v || y);
+    setMonthInput((v) => v || m);
+    setYear((v) => v || y);
+    setMonth((v) => v || m);
   }, []);
 
   const load = useCallback(async () => {
@@ -67,22 +73,29 @@ export default function EmployeeSalaryPage() {
         subtitle="Your attendance, advance, and payment status for the month"
       />
 
-      <Row className="g-3 mb-3">
+      <Form
+        className="row g-3 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setYear(yearInput);
+          setMonth(monthInput);
+        }}
+      >
         <Col md={3}>
           <Form.Label>Year</Form.Label>
           <Form.Control
             type="number"
             min={2000}
             max={2100}
-            value={year || ''}
-            onChange={(e) => setYear(Number(e.target.value))}
+            value={yearInput || ''}
+            onChange={(e) => setYearInput(Number(e.target.value))}
           />
         </Col>
         <Col md={3}>
           <Form.Label>Month</Form.Label>
           <Form.Select
-            value={month || 0}
-            onChange={(e) => setMonth(Number(e.target.value))}
+            value={monthInput || 0}
+            onChange={(e) => setMonthInput(Number(e.target.value))}
           >
             {MONTHS.map((name, idx) => (
               <option key={name} value={idx + 1}>
@@ -91,7 +104,13 @@ export default function EmployeeSalaryPage() {
             ))}
           </Form.Select>
         </Col>
-      </Row>
+        <Col md={2}>
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </Col>
+      </Form>
 
       {loading || !data ? (
         <LoadingSpinner />

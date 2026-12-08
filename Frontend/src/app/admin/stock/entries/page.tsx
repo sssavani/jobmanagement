@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
@@ -26,6 +26,14 @@ export default function StockEntriesPage() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<StockMovement | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
+  const [itemIdInput, setItemIdInput] = useState(0);
+  const [fromInput, setFromInput] = useState('');
+  const [toInput, setToInput] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [itemId, setItemId] = useState(0);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [search, setSearch] = useState('');
 
   const remainingByItemId = useMemo(() => {
     const map = new Map<number, { onHand: number; unit: string }>();
@@ -64,7 +72,10 @@ export default function StockEntriesPage() {
     setLoading(true);
     try {
       const [movements, stockItems, wastage, used] = await Promise.all([
-        fetchStockMovements({ type: StockMovementType.IN }),
+        fetchStockMovements({
+          type: StockMovementType.IN,
+          stockItemId: itemId || undefined,
+        }),
         fetchStockItems(),
         fetchStockMovements({ type: StockMovementType.WASTAGE }),
         fetchStockMovements({ type: StockMovementType.JOB_USE }),
@@ -78,11 +89,28 @@ export default function StockEntriesPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [itemId]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      const day = r.movedAt?.slice(0, 10) ?? '';
+      if (from && day && day < from) return false;
+      if (to && day && day > to) return false;
+      if (!q) return true;
+      const itemName = r.stockItem?.name ?? '';
+      const itemCode = r.stockItem?.code ?? '';
+      return (
+        itemName.toLowerCase().includes(q) ||
+        itemCode.toLowerCase().includes(q) ||
+        (r.remarks ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [rows, from, to, search]);
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -112,11 +140,72 @@ export default function StockEntriesPage() {
         }
       />
 
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setItemId(itemIdInput);
+          setFrom(fromInput);
+          setTo(toInput);
+          setSearch(searchInput.trim());
+        }}
+      >
+        <div className="col-md-3">
+          <Form.Label>Item</Form.Label>
+          <Form.Select
+            value={itemIdInput}
+            onChange={(e) => setItemIdInput(Number(e.target.value))}
+          >
+            <option value={0}>All items</option>
+            {items.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} ({item.code})
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Form.Label>From</Form.Label>
+          <Form.Control
+            type="date"
+            value={fromInput}
+            onChange={(e) => setFromInput(e.target.value)}
+          />
+        </div>
+        <div className="col-md-2">
+          <Form.Label>To</Form.Label>
+          <Form.Control
+            type="date"
+            value={toInput}
+            onChange={(e) => setToInput(e.target.value)}
+          />
+        </div>
+        <div className="col-md-3">
+          <Form.Label>Search</Form.Label>
+          <Form.Control
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Item or remarks…"
+          />
+        </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
+
+      <div className="text-muted small mb-3">
+        {filtered.length} entr{filtered.length === 1 ? 'y' : 'ies'}
+        {rows.length !== filtered.length ? ` of ${rows.length}` : ''}
+      </div>
+
       {loading ? (
         <LoadingSpinner />
       ) : (
         <DataTable
-          rows={rows}
+          rows={filtered}
           rowKey={(r) => r.id}
           emptyTitle="No stock entries found"
           columns={[

@@ -73,7 +73,7 @@ export function StockMovementForm({
                 {form.formState.errors.stockItemId?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-3">
+            <div className="col-md-6">
               <Form.Label>Quantity</Form.Label>
               <Form.Control
                 type="number"
@@ -86,7 +86,7 @@ export function StockMovementForm({
                 {form.formState.errors.quantity?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-3">
+            <div className="col-md-6">
               <Form.Label>Date</Form.Label>
               <Form.Control
                 type="date"
@@ -124,11 +124,11 @@ export function StockMovementForm({
                 </Form.Control.Feedback>
               </div>
             ) : null}
-            <div className="col-12">
+            <div className="col-md-6">
               <Form.Label>Remarks</Form.Label>
               <Form.Control
                 as="textarea"
-                rows={3}
+                rows={2}
                 {...form.register('remarks')}
               />
             </div>
@@ -136,7 +136,7 @@ export function StockMovementForm({
           <div className="d-flex gap-2 mt-4">
             <Button type="submit">{submitLabel}</Button>
             <Button type="button" variant="outline-secondary" onClick={onCancel}>
-              Cancel
+              Back
             </Button>
           </div>
         </Form>

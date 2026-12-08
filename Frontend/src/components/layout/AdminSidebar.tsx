@@ -132,6 +132,7 @@ function AdminSidebarNav() {
                         href={child.href}
                         className={`nav-link sub-link ${childActive ? 'active' : ''}`}
                       >
+                        <i className={`bi ${item.icon}`} />
                         {child.label}
                       </Link>
                     );
@@ -175,6 +176,7 @@ function AdminSidebarFallback() {
               <div className="sidebar-submenu">
                 {item.children.map((child) => (
                   <Link key={child.href} href={child.href} className="nav-link sub-link">
+                    <i className={`bi ${item.icon}`} />
                     {child.label}
                   </Link>
                 ))}

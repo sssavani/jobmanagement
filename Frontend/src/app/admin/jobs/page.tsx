@@ -11,7 +11,6 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { JobProgressBar } from '@/components/ui/ProgressBar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
-import { SearchField } from '@/components/forms/SearchField';
 import { deleteJob, fetchJobs } from '@/lib/api/jobs';
 import type { Job } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -22,6 +21,8 @@ const PAGE_SIZE = 10;
 export default function JobsPage() {
   const [rows, setRows] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
+  const [statusInput, setStatusInput] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
@@ -81,29 +82,32 @@ export default function JobsPage() {
         actions={
           <Link href="/admin/jobs/new" className="btn btn-primary">
             <i className="bi bi-plus-lg me-1" />
-            Create job
+            Add job
           </Link>
         }
       />
-      <div className="row g-2 mb-3">
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearch(searchInput.trim());
+          setStatus(statusInput);
+          setPage(1);
+        }}
+      >
         <div className="col-md-4">
-          <SearchField
-            value={search}
-            onChange={setSearch}
-            onSubmit={() => {
-              setPage(1);
-              load();
-            }}
+          <Form.Label>Search</Form.Label>
+          <Form.Control
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search jobs…"
           />
         </div>
         <div className="col-md-3">
+          <Form.Label>Status</Form.Label>
           <Form.Select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
+            value={statusInput}
+            onChange={(e) => setStatusInput(e.target.value)}
           >
             <option value="">All statuses</option>
             {['PENDING', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CANCELLED'].map((s) => (
@@ -113,7 +117,13 @@ export default function JobsPage() {
             ))}
           </Form.Select>
         </div>
-      </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
       {loading ? (
         <LoadingSpinner />
       ) : (

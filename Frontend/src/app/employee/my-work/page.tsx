@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Form } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -15,38 +15,58 @@ import { toast } from 'react-toastify';
 
 export default function MyWorkPage() {
   const [rows, setRows] = useState<JobWorkTask[]>([]);
+  const [statusInput, setStatusInput] = useState<JobWorkTaskStatus | ''>('');
   const [status, setStatus] = useState<JobWorkTaskStatus | ''>('');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        setRows(await fetchMyWork(status || undefined));
-      } catch (e) {
-        toast.error(getApiErrorMessage(e));
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setRows(await fetchMyWork(status || undefined));
+    } catch (e) {
+      toast.error(getApiErrorMessage(e));
+    } finally {
+      setLoading(false);
+    }
   }, [status]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   return (
     <>
       <PageHeader title="My assigned work" subtitle="Open tasks on the shop floor" />
-      <div className="mb-3" style={{ maxWidth: 260 }}>
-        <Form.Select
-          value={status}
-          onChange={(e) => setStatus(e.target.value as JobWorkTaskStatus | '')}
-        >
-          <option value="">All statuses</option>
-          {['PENDING', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED'].map((s) => (
-            <option key={s} value={s}>
-              {s.replace(/_/g, ' ')}
-            </option>
-          ))}
-        </Form.Select>
-      </div>
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setStatus(statusInput);
+        }}
+      >
+        <div className="col-md-3">
+          <Form.Label>Status</Form.Label>
+          <Form.Select
+            value={statusInput}
+            onChange={(e) =>
+              setStatusInput(e.target.value as JobWorkTaskStatus | '')
+            }
+          >
+            <option value="">All statuses</option>
+            {['PENDING', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED'].map((s) => (
+              <option key={s} value={s}>
+                {s.replace(/_/g, ' ')}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
       {loading ? (
         <LoadingSpinner />
       ) : (

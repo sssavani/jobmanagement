@@ -2,6 +2,7 @@
 
 import { Button } from 'react-bootstrap';
 import { useAuth } from '@/contexts/AuthContext';
+import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
 
 export function Topbar({
   portalTitle,
@@ -28,7 +29,8 @@ export function Topbar({
         ) : null}
         <span className="fw-semibold text-secondary">{portalTitle}</span>
       </div>
-      <div className="d-flex align-items-center gap-3">
+      <div className="d-flex align-items-center gap-2 gap-sm-3">
+        <ThemeSwitcher />
         <div className="text-end d-none d-sm-block">
           <div className="small fw-semibold">{user?.name}</div>
           <div className="text-muted" style={{ fontSize: '0.75rem' }}>

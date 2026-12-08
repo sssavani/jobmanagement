@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StockItemForm } from '@/components/forms/StockItemForm';
 import { fetchStockItem, updateStockItem } from '@/lib/api/stock';
@@ -57,6 +58,7 @@ function EditStockItemContent() {
       <PageHeader
         title="Edit stock item"
         subtitle={`${row.name} — on hand ${Number(row.onHand ?? 0)} ${row.unit}`}
+        actions={<BackButton href="/admin/stock/items" />}
       />
       <StockItemForm
         isEdit

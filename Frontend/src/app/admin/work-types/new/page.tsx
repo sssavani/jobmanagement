@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { WorkTypeForm } from '@/components/forms/WorkTypeForm';
 import { createWorkType } from '@/lib/api/workTypes';
 import type { WorkTypeFormValues } from '@/lib/schemas/workType';
@@ -23,7 +24,11 @@ export default function NewWorkTypePage() {
 
   return (
     <>
-      <PageHeader title="Add work type" subtitle="Create a manufacturing process step" />
+      <PageHeader
+        title="Add work type"
+        subtitle="Add a manufacturing process step"
+        actions={<BackButton href="/admin/work-types" />}
+      />
       <WorkTypeForm
         onSubmit={onSubmit}
         onCancel={() => router.push('/admin/work-types')}

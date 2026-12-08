@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button, Card, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { createCredit } from '@/lib/api/finance';
 import { fetchEmployees } from '@/lib/api/employees';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -62,6 +63,7 @@ export default function NewCashCreditPage() {
       <PageHeader
         title="Credit cash"
         subtitle="Credit money to an employee"
+        actions={<BackButton href="/admin/finance/credits" />}
       />
       <Card className="border-0 shadow-sm">
         <Card.Body>
@@ -106,7 +108,7 @@ export default function NewCashCreditPage() {
                   }
                 />
               </div>
-              <div className="col-12">
+              <div className="col-md-6">
                 <Form.Label>Notes</Form.Label>
                 <Form.Control
                   as="textarea"
@@ -130,7 +132,7 @@ export default function NewCashCreditPage() {
                 variant="outline-secondary"
                 onClick={() => router.push('/admin/finance/credits')}
               >
-                Cancel
+                Back
               </Button>
             </div>
           </Form>

@@ -92,7 +92,7 @@ export function ExpenseCategoryForm({
                 {...form.register('isActive')}
               />
             </div>
-            <div className="col-12">
+            <div className="col-md-6">
               <Form.Label>Description</Form.Label>
               <Form.Control
                 as="textarea"
@@ -106,7 +106,7 @@ export function ExpenseCategoryForm({
               {isEdit ? 'Save changes' : 'Add category'}
             </Button>
             <Button type="button" variant="outline-secondary" onClick={onCancel}>
-              Cancel
+              Back
             </Button>
           </div>
         </Form>

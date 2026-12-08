@@ -86,11 +86,7 @@ export function WorkTypeForm({
                 {form.formState.errors.sequence?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-12">
-              <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={3} {...form.register('description')} />
-            </div>
-            <div className="col-12">
+            <div className="col-md-6 d-flex align-items-end">
               <Form.Check
                 type="switch"
                 id="work-type-active"
@@ -99,13 +95,17 @@ export function WorkTypeForm({
                 onChange={(e) => form.setValue('isActive', e.target.checked)}
               />
             </div>
+            <div className="col-md-6">
+              <Form.Label>Description</Form.Label>
+              <Form.Control as="textarea" rows={3} {...form.register('description')} />
+            </div>
           </div>
           <div className="d-flex gap-2 mt-4">
             <Button type="submit" variant="primary" disabled={form.formState.isSubmitting}>
-              {isEdit ? 'Save changes' : 'Create work type'}
+              {isEdit ? 'Save changes' : 'Add work type'}
             </Button>
             <Button variant="outline-secondary" type="button" onClick={onCancel}>
-              Cancel
+              Back
             </Button>
           </div>
         </Form>

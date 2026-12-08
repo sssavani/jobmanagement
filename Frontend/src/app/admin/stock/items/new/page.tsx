@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { StockItemForm } from '@/components/forms/StockItemForm';
 import { createStockItem } from '@/lib/api/stock';
 import type { StockItemFormValues } from '@/lib/schemas/stockItem';
@@ -25,7 +26,8 @@ export default function NewStockItemPage() {
     <>
       <PageHeader
         title="Add stock item"
-        subtitle="Create a material or consumable in the catalog"
+        subtitle="Add a material or consumable in the catalog"
+        actions={<BackButton href="/admin/stock/items" />}
       />
       <StockItemForm
         onSubmit={onSubmit}

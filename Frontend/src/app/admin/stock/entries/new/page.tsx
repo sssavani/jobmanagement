@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StockMovementForm } from '@/components/forms/StockMovementForm';
 import { createStockMovement, fetchStockItems } from '@/lib/api/stock';
@@ -50,6 +51,7 @@ export default function NewStockEntryPage() {
       <PageHeader
         title="Add stock entry"
         subtitle="Increase on-hand quantity"
+        actions={<BackButton href="/admin/stock/entries" />}
       />
       <StockMovementForm
         items={items}

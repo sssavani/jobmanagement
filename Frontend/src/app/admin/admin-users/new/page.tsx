@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { AdminUserForm } from '@/components/forms/AdminUserForm';
 import { createAdminUser } from '@/lib/api/adminUsers';
 import type { AdminUserFormValues } from '@/lib/schemas/adminUser';
@@ -31,7 +32,11 @@ export default function NewAdminUserPage() {
 
   return (
     <>
-      <PageHeader title="Add admin user" subtitle="Create a system administrator account" />
+      <PageHeader
+        title="Add admin user"
+        subtitle="Add a system administrator account"
+        actions={<BackButton href="/admin/admin-users" />}
+      />
       <AdminUserForm
         onSubmit={onSubmit}
         onCancel={() => router.push('/admin/admin-users')}

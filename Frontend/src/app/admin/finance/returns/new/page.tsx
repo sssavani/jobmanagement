@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { createReturn, fetchBalance } from '@/lib/api/finance';
 import { fetchEmployees } from '@/lib/api/employees';
 import { formatMoney } from '@/lib/format';
@@ -99,8 +100,9 @@ export default function NewCashReturnPage() {
   return (
     <>
       <PageHeader
-        title="Record cash return"
+        title="Add cash return"
         subtitle="Select the employee who is returning unused cash"
+        actions={<BackButton href="/admin/finance/returns" />}
       />
       <Card className="border-0 shadow-sm">
         <Card.Body>
@@ -154,7 +156,7 @@ export default function NewCashReturnPage() {
                   }
                 />
               </div>
-              <div className="col-12">
+              <div className="col-md-6">
                 <Form.Label>Notes</Form.Label>
                 <Form.Control
                   as="textarea"
@@ -216,7 +218,7 @@ export default function NewCashReturnPage() {
                 variant="outline-secondary"
                 onClick={() => router.push('/admin/finance/returns')}
               >
-                Cancel
+                Back
               </Button>
             </div>
           </Form>

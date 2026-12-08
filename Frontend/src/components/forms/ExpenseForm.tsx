@@ -45,7 +45,7 @@ export function ExpenseForm({
   const [categories, setCategories] = useState<ExpenseCategoryMaster[]>([]);
   const [billFile, setBillFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
-  const showEmployeeField = isEdit && !hideEmployee;
+  const showEmployeeField = !hideEmployee;
 
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(showEmployeeField ? adminExpenseSchema : expenseSchema),
@@ -107,7 +107,7 @@ export function ExpenseForm({
             sortOrder: 'DESC',
           }),
         ]);
-        setEmployees(empRes.data);
+        setEmployees(empRes.data ?? []);
         setJobs(jobRes.data);
       } catch {
         setEmployees([]);
@@ -217,10 +217,6 @@ export function ExpenseForm({
                 </Form.Select>
               </div>
             ) : null}
-            <div className="col-12">
-              <Form.Label>Expense summary</Form.Label>
-              <Form.Control as="textarea" rows={3} {...form.register('summary')} />
-            </div>
             <div className="col-md-6">
               <Form.Label>Expense amount</Form.Label>
               <Form.Control
@@ -250,13 +246,17 @@ export function ExpenseForm({
                 </Form.Text>
               ) : null}
             </div>
+            <div className="col-md-6">
+              <Form.Label>Expense summary</Form.Label>
+              <Form.Control as="textarea" rows={3} {...form.register('summary')} />
+            </div>
           </div>
           <div className="d-flex gap-2 mt-4">
             <Button type="submit" disabled={saving}>
-              {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create expense'}
+              {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add expense'}
             </Button>
             <Button type="button" variant="outline-secondary" onClick={onCancel}>
-              Cancel
+              Back
             </Button>
           </div>
         </Form>

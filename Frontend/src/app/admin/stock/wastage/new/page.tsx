@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StockMovementForm } from '@/components/forms/StockMovementForm';
 import { createStockMovement, fetchStockItems } from '@/lib/api/stock';
@@ -70,7 +71,16 @@ function NewWastageContent() {
     <>
       <PageHeader
         title="Add wastage"
-        subtitle="Record stock written off (optionally against a job)"
+        subtitle="Add stock written off (optionally against a job)"
+        actions={
+          <BackButton
+            href={
+              prefilledJobId
+                ? `/admin/jobs/${prefilledJobId}`
+                : '/admin/stock/wastage'
+            }
+          />
+        }
       />
       <StockMovementForm
         items={items}

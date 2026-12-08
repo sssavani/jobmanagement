@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Button, Col, Form, Row } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatCard } from '@/components/ui/StatCard';
@@ -37,14 +37,21 @@ export default function SalaryReportPage() {
   const [data, setData] = useState<MonthlySalaryReportResponse | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
+  const [yearInput, setYearInput] = useState(0);
+  const [monthInput, setMonthInput] = useState(0);
+  const [employeeIdInput, setEmployeeIdInput] = useState(0);
   const [year, setYear] = useState(0);
   const [month, setMonth] = useState(0);
   const [employeeId, setEmployeeId] = useState(0);
 
   useEffect(() => {
     const now = new Date();
-    setYear((y) => y || now.getFullYear());
-    setMonth((m) => m || now.getMonth() + 1);
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    setYearInput((v) => v || y);
+    setMonthInput((v) => v || m);
+    setYear((v) => v || y);
+    setMonth((v) => v || m);
   }, []);
 
   const load = useCallback(async () => {
@@ -93,22 +100,30 @@ export default function SalaryReportPage() {
         subtitle="Present/absent days, payable, paid, and balance"
       />
 
-      <Row className="g-3 mb-3">
-        <Col md={3}>
+      <Form
+        className="row g-3 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setYear(yearInput);
+          setMonth(monthInput);
+          setEmployeeId(employeeIdInput);
+        }}
+      >
+        <Col md={2}>
           <Form.Label>Year</Form.Label>
           <Form.Control
             type="number"
             min={2000}
             max={2100}
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
+            value={yearInput || ''}
+            onChange={(e) => setYearInput(Number(e.target.value))}
           />
         </Col>
         <Col md={3}>
           <Form.Label>Month</Form.Label>
           <Form.Select
-            value={month}
-            onChange={(e) => setMonth(Number(e.target.value))}
+            value={monthInput || 0}
+            onChange={(e) => setMonthInput(Number(e.target.value))}
           >
             {MONTHS.map((name, idx) => (
               <option key={name} value={idx + 1}>
@@ -120,8 +135,8 @@ export default function SalaryReportPage() {
         <Col md={4}>
           <Form.Label>Employee</Form.Label>
           <Form.Select
-            value={employeeId}
-            onChange={(e) => setEmployeeId(Number(e.target.value))}
+            value={employeeIdInput}
+            onChange={(e) => setEmployeeIdInput(Number(e.target.value))}
           >
             <option value={0}>All employees</option>
             {employees.map((e) => (
@@ -131,7 +146,13 @@ export default function SalaryReportPage() {
             ))}
           </Form.Select>
         </Col>
-      </Row>
+        <Col md={2}>
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </Col>
+      </Form>
 
       {loading || !data ? (
         <LoadingSpinner />
@@ -245,10 +266,10 @@ export default function SalaryReportPage() {
                 render: (r) =>
                   r.balance > 0 ? (
                     <Link
-                      href={`/admin/salary/payments?employeeId=${r.employeeId}&year=${year}&month=${month}&amount=${r.balance}`}
+                      href={`/admin/salary/payments/new?employeeId=${r.employeeId}&year=${year}&month=${month}&amount=${r.balance}`}
                       className="btn btn-sm btn-outline-primary"
                     >
-                      Record payment
+                      Add payment
                     </Link>
                   ) : (
                     '—'

@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Card, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
 import {
@@ -156,9 +157,12 @@ function EditJobContent() {
         title={`Edit ${job.jobNumber}`}
         subtitle={formatCustomerLabel(job.customer)}
         actions={
-          <Link href={`/admin/jobs/${job.id}`} className="btn btn-outline-secondary">
-            View details
-          </Link>
+          <>
+            <BackButton href="/admin/jobs" />
+            <Link href={`/admin/jobs/${job.id}`} className="btn btn-outline-secondary">
+              View details
+            </Link>
+          </>
         }
       />
       <Card className="border-0 shadow-sm">
@@ -173,7 +177,7 @@ function EditJobContent() {
                 <Form.Label>Customer</Form.Label>
                 <Form.Control value={formatCustomerLabel(job.customer)} disabled />
               </div>
-              <div className="col-md-8">
+              <div className="col-md-6">
                 <Form.Label>Title</Form.Label>
                 <Form.Control
                   {...form.register('title')}
@@ -183,19 +187,19 @@ function EditJobContent() {
                   {form.formState.errors.title?.message}
                 </Form.Control.Feedback>
               </div>
-              <div className="col-md-4">
+              <div className="col-md-6">
                 <Form.Label>Quantity</Form.Label>
                 <Form.Control type="number" step="0.01" {...form.register('quantity')} />
               </div>
-              <div className="col-12">
+              <div className="col-md-6">
                 <Form.Label>Description</Form.Label>
                 <Form.Control as="textarea" rows={2} {...form.register('description')} />
               </div>
-              <div className="col-12">
+              <div className="col-md-6">
                 <Form.Label>Specifications</Form.Label>
                 <Form.Control as="textarea" rows={2} {...form.register('specifications')} />
               </div>
-              <div className="col-md-4">
+              <div className="col-md-6">
                 <Form.Label>Priority</Form.Label>
                 <Form.Select {...form.register('priority')}>
                   {Object.values(JobPriority).map((p) => (
@@ -205,7 +209,7 @@ function EditJobContent() {
                   ))}
                 </Form.Select>
               </div>
-              <div className="col-md-4">
+              <div className="col-md-6">
                 <Form.Label>Status</Form.Label>
                 <Form.Select {...form.register('status')}>
                   {Object.values(JobStatus).map((s) => (
@@ -215,16 +219,16 @@ function EditJobContent() {
                   ))}
                 </Form.Select>
               </div>
-              <div className="col-md-4">
+              <div className="col-md-6">
                 <Form.Label>Start date</Form.Label>
                 <Form.Control type="date" {...form.register('startDate')} />
               </div>
-              <div className="col-md-4">
+              <div className="col-md-6">
                 <Form.Label>Due date</Form.Label>
                 <Form.Control type="date" {...form.register('dueDate')} />
               </div>
 
-              <div className="col-12">
+              <div className="col-md-6">
                 <Form.Label>Work types</Form.Label>
                 <Form.Text className="d-block mb-2">
                   Existing work types stay on the job and cannot be removed. Search and add new ones.
@@ -255,7 +259,7 @@ function EditJobContent() {
                 disabled={saving}
                 onClick={() => router.push('/admin/jobs')}
               >
-                Cancel
+                Back
               </Button>
             </div>
           </Form>

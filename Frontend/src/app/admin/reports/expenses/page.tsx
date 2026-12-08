@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Button, Col, Form, Row } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -26,6 +26,11 @@ export default function ExpenseReportPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [categories, setCategories] = useState<ExpenseCategoryMaster[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fromInput, setFromInput] = useState('');
+  const [toInput, setToInput] = useState('');
+  const [statusInput, setStatusInput] = useState('');
+  const [employeeIdInput, setEmployeeIdInput] = useState(0);
+  const [categoryInput, setCategoryInput] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [status, setStatus] = useState('');
@@ -75,28 +80,38 @@ export default function ExpenseReportPage() {
     <>
       <PageHeader title="Expense report" subtitle="Expenses by status, category, and employee" />
 
-      <Row className="g-3 mb-3">
+      <Form
+        className="row g-3 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setFrom(fromInput);
+          setTo(toInput);
+          setStatus(statusInput);
+          setEmployeeId(employeeIdInput);
+          setCategory(categoryInput);
+        }}
+      >
         <Col md={2}>
           <Form.Label>From</Form.Label>
           <Form.Control
             type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
+            value={fromInput}
+            onChange={(e) => setFromInput(e.target.value)}
           />
         </Col>
         <Col md={2}>
           <Form.Label>To</Form.Label>
           <Form.Control
             type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
+            value={toInput}
+            onChange={(e) => setToInput(e.target.value)}
           />
         </Col>
-        <Col md={3}>
+        <Col md={2}>
           <Form.Label>Employee</Form.Label>
           <Form.Select
-            value={employeeId}
-            onChange={(e) => setEmployeeId(Number(e.target.value))}
+            value={employeeIdInput}
+            onChange={(e) => setEmployeeIdInput(Number(e.target.value))}
           >
             <option value={0}>All employees</option>
             {employees.map((e) => (
@@ -109,8 +124,8 @@ export default function ExpenseReportPage() {
         <Col md={2}>
           <Form.Label>Status</Form.Label>
           <Form.Select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            value={statusInput}
+            onChange={(e) => setStatusInput(e.target.value)}
           >
             <option value="">All statuses</option>
             {Object.values(ExpenseStatus).map((s) => (
@@ -120,11 +135,11 @@ export default function ExpenseReportPage() {
             ))}
           </Form.Select>
         </Col>
-        <Col md={3}>
+        <Col md={2}>
           <Form.Label>Category</Form.Label>
           <Form.Select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            value={categoryInput}
+            onChange={(e) => setCategoryInput(e.target.value)}
           >
             <option value="">All categories</option>
             {categories.map((c) => (
@@ -134,7 +149,13 @@ export default function ExpenseReportPage() {
             ))}
           </Form.Select>
         </Col>
-      </Row>
+        <Col md={2}>
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </Col>
+      </Form>
 
       {loading || !data ? (
         <LoadingSpinner />

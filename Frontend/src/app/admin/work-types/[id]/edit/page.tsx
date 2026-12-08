@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { WorkTypeForm } from '@/components/forms/WorkTypeForm';
 import { fetchWorkType, updateWorkType } from '@/lib/api/workTypes';
@@ -54,7 +55,11 @@ function EditWorkTypeContent() {
 
   return (
     <>
-      <PageHeader title="Edit work type" subtitle={workType.name} />
+      <PageHeader
+        title="Edit work type"
+        subtitle={workType.name}
+        actions={<BackButton href="/admin/work-types" />}
+      />
       <WorkTypeForm
         isEdit
         initialValues={{

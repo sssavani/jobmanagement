@@ -19,6 +19,7 @@ export default function AdminCashCreditsPage() {
     {},
   );
   const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -75,14 +76,15 @@ export default function AdminCashCreditsPage() {
           </Link>
         }
       />
-      <div className="mb-3" style={{ maxWidth: 320 }}>
+      <div className="mb-3" style={{ maxWidth: 480 }}>
         <SearchField
-          value={search}
-          onChange={setSearch}
+          value={searchInput}
+          onChange={setSearchInput}
           onSubmit={() => {
+            setSearch(searchInput.trim());
             setPage(1);
-            load();
           }}
+          placeholder="Search credits…"
         />
       </div>
       {loading ? (

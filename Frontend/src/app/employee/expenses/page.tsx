@@ -20,6 +20,7 @@ export default function EmployeeExpensesPage() {
   const router = useRouter();
   const [rows, setRows] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
+  const [statusInput, setStatusInput] = useState<ExpenseStatus | ''>('');
   const [status, setStatus] = useState<ExpenseStatus | ''>('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -79,22 +80,37 @@ export default function EmployeeExpensesPage() {
           <strong>{formatMoney(availableBalance)}</strong>
         </p>
       ) : null}
-      <div className="mb-3" style={{ maxWidth: 260 }}>
-        <Form.Select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as ExpenseStatus | '');
-            setPage(1);
-          }}
-        >
-          <option value="">All statuses</option>
-          {Object.values(ExpenseStatus).map((s) => (
-            <option key={s} value={s}>
-              {s.replace(/_/g, ' ')}
-            </option>
-          ))}
-        </Form.Select>
-      </div>
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setStatus(statusInput);
+          setPage(1);
+        }}
+      >
+        <div className="col-md-3">
+          <Form.Label>Status</Form.Label>
+          <Form.Select
+            value={statusInput}
+            onChange={(e) =>
+              setStatusInput(e.target.value as ExpenseStatus | '')
+            }
+          >
+            <option value="">All statuses</option>
+            {Object.values(ExpenseStatus).map((s) => (
+              <option key={s} value={s}>
+                {s.replace(/_/g, ' ')}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
       {loading ? (
         <LoadingSpinner />
       ) : (

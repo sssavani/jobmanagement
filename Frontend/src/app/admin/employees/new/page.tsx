@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { EmployeeForm } from '@/components/forms/EmployeeForm';
 import { createEmployee } from '@/lib/api/employees';
 import type { EmployeeFormValues } from '@/lib/schemas/employee';
@@ -25,7 +26,11 @@ export default function NewEmployeePage() {
 
   return (
     <>
-      <PageHeader title="Add employee" subtitle="Create a shop-floor workforce account" />
+      <PageHeader
+        title="Add employee"
+        subtitle="Add a shop-floor workforce account"
+        actions={<BackButton href="/admin/employees" />}
+      />
       <EmployeeForm
         onSubmit={onSubmit}
         onCancel={() => router.push('/admin/employees')}

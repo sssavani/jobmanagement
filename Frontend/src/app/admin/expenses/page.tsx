@@ -8,7 +8,6 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { SearchField } from '@/components/forms/SearchField';
 import { deleteExpense, fetchExpenses } from '@/lib/api/expenses';
 import { fetchExpenseCategories } from '@/lib/api/expenseCategories';
 import { fetchBalances } from '@/lib/api/finance';
@@ -24,6 +23,9 @@ export default function ExpensesPage() {
     {},
   );
   const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
+  const [statusInput, setStatusInput] = useState<ExpenseStatus | ''>('');
+  const [categoryInput, setCategoryInput] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<ExpenseStatus | ''>('');
   const [category, setCategory] = useState('');
@@ -90,49 +92,68 @@ export default function ExpensesPage() {
       <PageHeader
         title="Employee Expenses"
         subtitle="Track expenses entered by employees against their cash"
+        actions={
+          <Link href="/admin/expenses/new" className="btn btn-primary">
+            <i className="bi bi-plus-lg me-1" />
+            Add expense
+          </Link>
+        }
       />
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <div style={{ maxWidth: 320, flex: 1 }}>
-          <SearchField
-            value={search}
-            onChange={setSearch}
-            onSubmit={() => {
-              setPage(1);
-              load();
-            }}
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearch(searchInput.trim());
+          setCategory(categoryInput);
+          setStatus(statusInput);
+          setPage(1);
+        }}
+      >
+        <div className="col-md-4">
+          <Form.Label>Search</Form.Label>
+          <Form.Control
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search expenses…"
           />
         </div>
-        <Form.Select
-          style={{ maxWidth: 200 }}
-          value={category}
-          onChange={(e) => {
-            setCategory(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">All categories</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.code}>
-              {c.name}
-            </option>
-          ))}
-        </Form.Select>
-        <Form.Select
-          style={{ maxWidth: 220 }}
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as ExpenseStatus | '');
-            setPage(1);
-          }}
-        >
-          <option value="">All statuses</option>
-          {Object.values(ExpenseStatus).map((s) => (
-            <option key={s} value={s}>
-              {s.replace(/_/g, ' ')}
-            </option>
-          ))}
-        </Form.Select>
-      </div>
+        <div className="col-md-3">
+          <Form.Label>Category</Form.Label>
+          <Form.Select
+            value={categoryInput}
+            onChange={(e) => setCategoryInput(e.target.value)}
+          >
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-3">
+          <Form.Label>Status</Form.Label>
+          <Form.Select
+            value={statusInput}
+            onChange={(e) =>
+              setStatusInput(e.target.value as ExpenseStatus | '')
+            }
+          >
+            <option value="">All statuses</option>
+            {Object.values(ExpenseStatus).map((s) => (
+              <option key={s} value={s}>
+                {s.replace(/_/g, ' ')}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
       {loading ? (
         <LoadingSpinner />
       ) : (

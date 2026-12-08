@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Button, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
@@ -9,7 +10,6 @@ import { DataTable } from '@/components/ui/DataTable';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import {
-  createSalaryAdvance,
   deleteSalaryAdvance,
   fetchAttendanceEmployees,
   fetchSalaryAdvances,
@@ -39,22 +39,24 @@ export default function SalaryAdvancesPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [rows, setRows] = useState<SalaryAdvance[]>([]);
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<SalaryAdvance | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
+  const [employeeIdInput, setEmployeeIdInput] = useState(0);
+  const [yearInput, setYearInput] = useState(0);
+  const [monthInput, setMonthInput] = useState(0);
   const [employeeId, setEmployeeId] = useState(0);
   const [year, setYear] = useState(0);
   const [month, setMonth] = useState(0);
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
-  const [advanceDate, setAdvanceDate] = useState('');
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const now = new Date();
-    setYear((y) => y || now.getFullYear());
-    setMonth((m) => m || now.getMonth() + 1);
-    setAdvanceDate((prev) => prev || now.toISOString().slice(0, 10));
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    setYearInput((v) => v || y);
+    setMonthInput((v) => v || m);
+    setYear((v) => v || y);
+    setMonth((v) => v || m);
     setReady(true);
   }, []);
 
@@ -93,31 +95,6 @@ export default function SalaryAdvancesPage() {
     load();
   }, [ready, load]);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!employeeId || !amount || !description.trim() || !advanceDate) {
-      toast.error('Select employee and enter advance details');
-      return;
-    }
-    setSaving(true);
-    try {
-      await createSalaryAdvance({
-        employeeId,
-        amount: Number(amount),
-        description: description.trim(),
-        advanceDate,
-      });
-      toast.success('Advance recorded');
-      setAmount('');
-      setDescription('');
-      await load();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const confirmDelete = async () => {
     if (!deleting) return;
     setDeletingBusy(true);
@@ -143,107 +120,78 @@ export default function SalaryAdvancesPage() {
     <>
       <PageHeader
         title="Salary advance"
-        subtitle="Record advance amount with description for an employee"
+        subtitle="View recorded salary advances"
+        actions={
+          <Link href="/admin/salary/advances/new" className="btn btn-primary">
+            <i className="bi bi-plus-lg me-1" />
+            Add advance
+          </Link>
+        }
       />
 
-      <Form onSubmit={submit}>
-        <div className="row g-3 mb-3">
-          <div className="col-md-4">
-            <Form.Label>Employee</Form.Label>
-            <Form.Select
-              required
-              value={employeeId}
-              onChange={(e) => setEmployeeId(Number(e.target.value))}
-            >
-              <option value={0}>Select employee</option>
-              {employees.map((emp) => (
-                <option key={emp.id} value={emp.id}>
-                  {emp.name} ({emp.employeeCode})
-                </option>
-              ))}
-            </Form.Select>
-          </div>
-          <div className="col-md-2">
-            <Form.Label>Year</Form.Label>
-            <Form.Control
-              type="number"
-              min={2000}
-              max={2100}
-              required
-              value={year || ''}
-              onChange={(e) => setYear(Number(e.target.value))}
-            />
-          </div>
-          <div className="col-md-3">
-            <Form.Label>Month</Form.Label>
-            <Form.Select
-              required
-              value={month || 0}
-              onChange={(e) => setMonth(Number(e.target.value))}
-            >
-              {MONTHS.map((name, idx) => (
-                <option key={name} value={idx + 1}>
-                  {name}
-                </option>
-              ))}
-            </Form.Select>
-          </div>
-          <div className="col-md-3">
-            <Form.Label>Advance date</Form.Label>
-            <Form.Control
-              type="date"
-              required
-              value={advanceDate}
-              onChange={(e) => setAdvanceDate(e.target.value)}
-            />
-          </div>
-          <div className="col-md-3">
-            <Form.Label>Amount</Form.Label>
-            <Form.Control
-              type="number"
-              min={0.01}
-              step="0.01"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
-            />
-          </div>
-          <div className="col-md-9">
-            <Form.Label>Description</Form.Label>
-            <Form.Control
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Reason for advance"
-            />
-          </div>
-        </div>
-
-        <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-          <div className="text-muted small">
-            {month ? MONTHS[month - 1] : '…'} {year || ''}
-            {employeeId
-              ? ` · ${employees.find((e) => e.id === employeeId)?.name ?? 'Employee'}`
-              : ' · All employees'}
-          </div>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={
-              saving ||
-              !employeeId ||
-              !amount ||
-              !description.trim() ||
-              !advanceDate
-            }
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setYear(yearInput);
+          setMonth(monthInput);
+          setEmployeeId(employeeIdInput);
+        }}
+      >
+        <div className="col-md-3">
+          <Form.Label>Employee</Form.Label>
+          <Form.Select
+            value={employeeIdInput}
+            onChange={(e) => setEmployeeIdInput(Number(e.target.value))}
           >
-            {saving ? 'Saving…' : 'Record advance'}
+            <option value={0}>All employees</option>
+            {employees.map((emp) => (
+              <option key={emp.id} value={emp.id}>
+                {emp.name} ({emp.employeeCode})
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Form.Label>Year</Form.Label>
+          <Form.Control
+            type="number"
+            min={2000}
+            max={2100}
+            value={yearInput || ''}
+            onChange={(e) => setYearInput(Number(e.target.value))}
+          />
+        </div>
+        <div className="col-md-3">
+          <Form.Label>Month</Form.Label>
+          <Form.Select
+            value={monthInput || 0}
+            onChange={(e) => setMonthInput(Number(e.target.value))}
+          >
+            {MONTHS.map((name, idx) => (
+              <option key={name} value={idx + 1}>
+                {name}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
           </Button>
         </div>
       </Form>
 
-      {loading && !rows.length ? (
+      <div className="text-muted small mb-3">
+        {month ? MONTHS[month - 1] : '…'} {year || ''}
+        {employeeId
+          ? ` · ${employees.find((e) => e.id === employeeId)?.name ?? 'Employee'}`
+          : ' · All employees'}
+        {` · ${rows.length} advance${rows.length === 1 ? '' : 's'}`}
+      </div>
+
+      {loading ? (
         <LoadingSpinner />
       ) : (
         <DataTable

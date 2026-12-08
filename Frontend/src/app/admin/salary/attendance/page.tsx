@@ -24,6 +24,8 @@ export default function AttendancePage() {
   const [marks, setMarks] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<AttendanceStatus | null>(null);
+  const [dateInput, setDateInput] = useState('');
+  const [nameInput, setNameInput] = useState('');
   const [date, setDate] = useState('');
   const [employeeName, setEmployeeName] = useState('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -47,7 +49,9 @@ export default function AttendancePage() {
   }, [employees, employeeName]);
 
   useEffect(() => {
-    setDate((prev) => prev || new Date().toISOString().slice(0, 10));
+    const today = new Date().toISOString().slice(0, 10);
+    setDateInput((prev) => prev || today);
+    setDate((prev) => prev || today);
   }, []);
 
   const load = useCallback(async () => {
@@ -141,25 +145,38 @@ export default function AttendancePage() {
         subtitle="Mark employees present or absent"
       />
 
-      <div className="row g-3 mb-3">
-        <div className="col-md-4">
+      <Form
+        className="row g-3 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setDate(dateInput);
+          setEmployeeName(nameInput.trim());
+        }}
+      >
+        <div className="col-md-3">
           <Form.Label>Date</Form.Label>
           <Form.Control
             type="date"
             required
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
+            value={dateInput}
+            onChange={(e) => setDateInput(e.target.value)}
           />
         </div>
         <div className="col-md-4">
           <Form.Label>Employee name</Form.Label>
           <Form.Control
-            value={employeeName}
-            onChange={(e) => setEmployeeName(e.target.value)}
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
             placeholder="Filter by name or code"
           />
         </div>
-      </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
 
       <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
         <div className="text-muted small">

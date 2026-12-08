@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { AdminUserForm } from '@/components/forms/AdminUserForm';
 import { fetchAdminUser, updateAdminUser } from '@/lib/api/adminUsers';
@@ -67,7 +68,11 @@ function EditAdminUserContent() {
 
   return (
     <>
-      <PageHeader title="Edit admin user" subtitle={user.name} />
+      <PageHeader
+        title="Edit admin user"
+        subtitle={user.name}
+        actions={<BackButton href="/admin/admin-users" />}
+      />
       <AdminUserForm
         isEdit
         initialValues={{

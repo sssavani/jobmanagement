@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { CustomerForm } from '@/components/forms/CustomerForm';
 import { createCustomer } from '@/lib/api/customers';
 import type { CustomerFormValues } from '@/lib/schemas/customer';
@@ -29,7 +30,11 @@ export default function NewCustomerPage() {
 
   return (
     <>
-      <PageHeader title="Add customer" subtitle="Create a customer for job orders" />
+      <PageHeader
+        title="Add customer"
+        subtitle="Add a customer for job orders"
+        actions={<BackButton href="/admin/customers" />}
+      />
       <CustomerForm
         onSubmit={onSubmit}
         onCancel={() => router.push('/admin/customers')}

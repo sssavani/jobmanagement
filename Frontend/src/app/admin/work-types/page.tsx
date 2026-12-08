@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
@@ -12,11 +12,17 @@ import { deleteWorkType, fetchWorkTypes } from '@/lib/api/workTypes';
 import type { JobWorkType } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 
+type ActiveFilter = 'all' | 'active' | 'inactive';
+
 export default function WorkTypesPage() {
   const [rows, setRows] = useState<JobWorkType[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<JobWorkType | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
+  const [activeInput, setActiveInput] = useState<ActiveFilter>('all');
+  const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -32,6 +38,20 @@ export default function WorkTypesPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (activeFilter === 'active' && !r.isActive) return false;
+      if (activeFilter === 'inactive' && r.isActive) return false;
+      if (!q) return true;
+      return (
+        r.name.toLowerCase().includes(q) ||
+        r.code.toLowerCase().includes(q) ||
+        (r.description ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [rows, search, activeFilter]);
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -68,11 +88,51 @@ export default function WorkTypesPage() {
         }
       />
 
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearch(searchInput.trim());
+          setActiveFilter(activeInput);
+        }}
+      >
+        <div className="col-md-4">
+          <Form.Label>Search</Form.Label>
+          <Form.Control
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Name, code, or description…"
+          />
+        </div>
+        <div className="col-md-3">
+          <Form.Label>Status</Form.Label>
+          <Form.Select
+            value={activeInput}
+            onChange={(e) => setActiveInput(e.target.value as ActiveFilter)}
+          >
+            <option value="all">All work types</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
+
+      <div className="text-muted small mb-3">
+        {filtered.length} work type{filtered.length === 1 ? '' : 's'}
+        {rows.length !== filtered.length ? ` of ${rows.length}` : ''}
+      </div>
+
       {loading ? (
         <LoadingSpinner />
       ) : (
         <DataTable
-          rows={rows}
+          rows={filtered}
           rowKey={(r) => r.id}
           emptyTitle="No work types found"
           columns={[

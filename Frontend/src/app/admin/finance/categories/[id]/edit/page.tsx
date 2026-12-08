@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ExpenseCategoryForm } from '@/components/forms/ExpenseCategoryForm';
 import {
@@ -57,7 +58,11 @@ function EditExpenseCategoryContent() {
 
   return (
     <>
-      <PageHeader title="Edit expense category" subtitle={row.name} />
+      <PageHeader
+        title="Edit expense category"
+        subtitle={row.name}
+        actions={<BackButton href="/admin/finance/categories" />}
+      />
       <ExpenseCategoryForm
         isEdit
         initialValues={{

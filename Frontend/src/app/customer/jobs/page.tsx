@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Form, Pagination } from 'react-bootstrap';
+import { Button, Form, Pagination } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { JobProgressBar } from '@/components/ui/ProgressBar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { SearchField } from '@/components/forms/SearchField';
 import { fetchCustomerJobs } from '@/lib/api/customerPortal';
 import type { Job, JobStatus } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -18,6 +17,8 @@ export default function CustomerJobsPage() {
   const router = useRouter();
   const [rows, setRows] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
+  const [statusInput, setStatusInput] = useState<JobStatus | ''>('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<JobStatus | ''>('');
   const [page, setPage] = useState(1);
@@ -51,35 +52,46 @@ export default function CustomerJobsPage() {
         title="My jobs"
         subtitle="Track job progress and work status"
       />
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <div style={{ maxWidth: 320, flex: 1 }}>
-          <SearchField
-            value={search}
-            onChange={setSearch}
-            onSubmit={() => {
-              setPage(1);
-              load();
-            }}
+      <Form
+        className="row g-2 mb-3 align-items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearch(searchInput.trim());
+          setStatus(statusInput);
+          setPage(1);
+        }}
+      >
+        <div className="col-md-5">
+          <Form.Label>Search</Form.Label>
+          <Form.Control
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search jobs…"
           />
         </div>
-        <Form.Select
-          style={{ maxWidth: 200 }}
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as JobStatus | '');
-            setPage(1);
-          }}
-        >
-          <option value="">All statuses</option>
-          {['PENDING', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CANCELLED'].map(
-            (s) => (
-              <option key={s} value={s}>
-                {s.replace(/_/g, ' ')}
-              </option>
-            ),
-          )}
-        </Form.Select>
-      </div>
+        <div className="col-md-4">
+          <Form.Label>Status</Form.Label>
+          <Form.Select
+            value={statusInput}
+            onChange={(e) => setStatusInput(e.target.value as JobStatus | '')}
+          >
+            <option value="">All statuses</option>
+            {['PENDING', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CANCELLED'].map(
+              (s) => (
+                <option key={s} value={s}>
+                  {s.replace(/_/g, ' ')}
+                </option>
+              ),
+            )}
+          </Form.Select>
+        </div>
+        <div className="col-md-3">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
       {loading ? (
         <LoadingSpinner />
       ) : (

@@ -141,10 +141,10 @@ export function AdminUserForm({
           </div>
           <div className="d-flex gap-2 mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              {isEdit ? 'Save changes' : 'Create admin'}
+              {isEdit ? 'Save changes' : 'Add user'}
             </Button>
             <Button variant="outline-secondary" type="button" onClick={onCancel}>
-              Cancel
+              Back
             </Button>
           </div>
         </Form>

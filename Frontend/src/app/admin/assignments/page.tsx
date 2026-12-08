@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Form } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
@@ -11,8 +11,11 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { fetchJobs } from '@/lib/api/jobs';
 import { fetchJobWorkTasks } from '@/lib/api/tasks';
 import type { Job } from '@/types';
+import { JobStatus } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 import { formatCustomerLabel } from '@/lib/formatCustomer';
+
+type AssignmentFilter = 'needs' | 'all';
 
 type JobAssignmentRow = Job & {
   totalTasks: number;
@@ -20,15 +23,36 @@ type JobAssignmentRow = Job & {
   unassignedCount: number;
 };
 
+const JOB_STATUSES = [
+  JobStatus.PENDING,
+  JobStatus.IN_PROGRESS,
+  JobStatus.ON_HOLD,
+  JobStatus.COMPLETED,
+  JobStatus.CANCELLED,
+];
+
 export default function AssignmentsPage() {
   const [rows, setRows] = useState<JobAssignmentRow[]>([]);
-  const [filter, setFilter] = useState<'all' | 'unassigned' | 'assigned'>('all');
+  const [searchInput, setSearchInput] = useState('');
+  const [statusInput, setStatusInput] = useState('');
+  const [assignmentInput, setAssignmentInput] =
+    useState<AssignmentFilter>('needs');
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [assignmentFilter, setAssignmentFilter] =
+    useState<AssignmentFilter>('needs');
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const jobsRes = await fetchJobs({ limit: 100, sortBy: 'createdAt', sortOrder: 'DESC' });
+      const jobsRes = await fetchJobs({
+        limit: 100,
+        sortBy: 'createdAt',
+        sortOrder: 'DESC',
+        search: search || undefined,
+        status: status || undefined,
+      });
       const mapped: JobAssignmentRow[] = await Promise.all(
         jobsRes.data.map(async (job) => {
           const tasks = await fetchJobWorkTasks(job.id);
@@ -51,41 +75,90 @@ export default function AssignmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [search, status]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const filtered = rows.filter((r) => {
-    if (filter === 'unassigned') return r.unassignedCount > 0;
-    if (filter === 'assigned') return r.assignedCount > 0 && r.unassignedCount === 0;
-    return true;
-  });
+  const applyFilters = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setSearch(searchInput.trim());
+    setStatus(statusInput);
+    setAssignmentFilter(assignmentInput);
+  };
+
+  const filtered = useMemo(() => {
+    if (assignmentFilter === 'needs') {
+      return rows.filter((r) => r.unassignedCount > 0);
+    }
+    return rows;
+  }, [rows, assignmentFilter]);
 
   return (
     <>
       <PageHeader
         title="Assignments"
-        subtitle="Assign one or more employees to each job work type"
+        subtitle="Pick a job, then assign employees to its work types"
       />
-      <div className="mb-3" style={{ maxWidth: 280 }}>
-        <Form.Select
-          value={filter}
-          onChange={(e) => setFilter(e.target.value as typeof filter)}
-        >
-          <option value="all">All jobs</option>
-          <option value="unassigned">Has unassigned tasks</option>
-          <option value="assigned">Fully assigned</option>
-        </Form.Select>
+
+      <Form onSubmit={applyFilters} className="row g-2 mb-3 align-items-end">
+        <div className="col-md-4">
+          <Form.Label>Search</Form.Label>
+          <Form.Control
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Job #, title, customer…"
+          />
+        </div>
+        <div className="col-md-3">
+          <Form.Label>Job status</Form.Label>
+          <Form.Select
+            value={statusInput}
+            onChange={(e) => setStatusInput(e.target.value)}
+            aria-label="Job status"
+          >
+            <option value="">All job statuses</option>
+            {JOB_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s.replace(/_/g, ' ')}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+        <div className="col-md-3">
+          <Form.Label>Show</Form.Label>
+          <Form.Select
+            value={assignmentInput}
+            onChange={(e) =>
+              setAssignmentInput(e.target.value as AssignmentFilter)
+            }
+            aria-label="Assignment filter"
+          >
+            <option value="needs">Needs assignment</option>
+            <option value="all">All jobs</option>
+          </Form.Select>
+        </div>
+        <div className="col-md-2">
+          <Button type="submit" className="w-100">
+            <i className="bi bi-search me-1" />
+            Search
+          </Button>
+        </div>
+      </Form>
+
+      <div className="text-muted small mb-3">
+        {filtered.length} job{filtered.length === 1 ? '' : 's'}
+        {rows.length !== filtered.length ? ` of ${rows.length}` : ''}
       </div>
+
       {loading ? (
         <LoadingSpinner />
       ) : (
         <DataTable
           rows={filtered}
           rowKey={(r) => r.id}
-          emptyTitle="No jobs match this filter"
+          emptyTitle="No jobs match these filters"
           columns={[
             {
               key: 'sr',
@@ -115,16 +188,8 @@ export default function AssignmentsPage() {
             {
               key: 'tasks',
               header: 'Tasks',
-              render: (r) => (
-                <span>
-                  {r.assignedCount}/{r.totalTasks} assigned
-                  {r.unassignedCount > 0 ? (
-                    <span className="text-warning ms-1">
-                      ({r.unassignedCount} open)
-                    </span>
-                  ) : null}
-                </span>
-              ),
+              render: (r) =>
+                `${r.assignedCount} of ${r.totalTasks} assigned`,
             },
             {
               key: 'actions',

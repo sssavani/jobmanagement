@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StockMovementForm } from '@/components/forms/StockMovementForm';
 import { createStockMovement, fetchStockItems } from '@/lib/api/stock';
@@ -73,6 +74,15 @@ function NewStockUseContent() {
       <PageHeader
         title="Use stock on job"
         subtitle="Consume stock against a job"
+        actions={
+          <BackButton
+            href={
+              prefilledJobId
+                ? `/admin/jobs/${prefilledJobId}`
+                : '/admin/stock/items'
+            }
+          />
+        }
       />
       <StockMovementForm
         items={items}

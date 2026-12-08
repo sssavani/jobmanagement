@@ -17,6 +17,7 @@ import { formatCustomerLabel } from '@/lib/formatCustomer';
 export default function CustomersPage() {
   const [rows, setRows] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -50,14 +51,15 @@ export default function CustomersPage() {
           </Link>
         }
       />
-      <div className="mb-3" style={{ maxWidth: 320 }}>
+      <div className="mb-3" style={{ maxWidth: 480 }}>
         <SearchField
-          value={search}
-          onChange={setSearch}
+          value={searchInput}
+          onChange={setSearchInput}
           onSubmit={() => {
+            setSearch(searchInput.trim());
             setPage(1);
-            load();
           }}
+          placeholder="Search customers…"
         />
       </div>
       {loading ? (

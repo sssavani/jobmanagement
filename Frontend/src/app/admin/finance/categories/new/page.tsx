@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { ExpenseCategoryForm } from '@/components/forms/ExpenseCategoryForm';
 import { createExpenseCategory } from '@/lib/api/expenseCategories';
 import type { ExpenseCategoryFormValues } from '@/lib/schemas/expenseCategory';
@@ -25,7 +26,8 @@ export default function NewExpenseCategoryPage() {
     <>
       <PageHeader
         title="Add expense category"
-        subtitle="Create a new category for expenses"
+        subtitle="Add a new category for expenses"
+        actions={<BackButton href="/admin/finance/categories" />}
       />
       <ExpenseCategoryForm
         onSubmit={onSubmit}

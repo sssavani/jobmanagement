@@ -142,21 +142,21 @@ export function CustomerForm({
                 {form.formState.errors.confirmPassword?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-12">
+            <div className="col-md-6">
               <Form.Label>Billing address</Form.Label>
               <Form.Control as="textarea" rows={2} {...form.register('billingAddress')} />
             </div>
-            <div className="col-12">
+            <div className="col-md-6">
               <Form.Label>Shipping address</Form.Label>
               <Form.Control as="textarea" rows={2} {...form.register('shippingAddress')} />
             </div>
           </div>
           <div className="d-flex gap-2 mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              {isEdit ? 'Save changes' : 'Create customer'}
+              {isEdit ? 'Save changes' : 'Add customer'}
             </Button>
             <Button variant="outline-secondary" type="button" onClick={onCancel}>
-              Cancel
+              Back
             </Button>
           </div>
         </Form>

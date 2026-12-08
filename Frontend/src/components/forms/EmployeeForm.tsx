@@ -176,10 +176,10 @@ export function EmployeeForm({
           </div>
           <div className="d-flex gap-2 mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              {isEdit ? 'Save changes' : 'Create employee'}
+              {isEdit ? 'Save changes' : 'Add employee'}
             </Button>
             <Button variant="outline-secondary" type="button" onClick={onCancel}>
-              Cancel
+              Back
             </Button>
           </div>
         </Form>

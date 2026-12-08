@@ -95,7 +95,7 @@ export function StockItemForm({
                 {...form.register('isActive')}
               />
             </div>
-            <div className="col-12">
+            <div className="col-md-6">
               <Form.Label>Description</Form.Label>
               <Form.Control
                 as="textarea"
@@ -109,7 +109,7 @@ export function StockItemForm({
               {isEdit ? 'Save changes' : 'Add stock item'}
             </Button>
             <Button type="button" variant="outline-secondary" onClick={onCancel}>
-              Cancel
+              Back
             </Button>
           </div>
         </Form>

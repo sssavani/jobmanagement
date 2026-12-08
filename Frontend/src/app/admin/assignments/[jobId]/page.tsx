@@ -1,14 +1,12 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Button, Card, Table } from 'react-bootstrap';
+import { Button, Card } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { AssigneeStatusList } from '@/components/ui/AssigneeStatusList';
-import { JobProgressBar } from '@/components/ui/ProgressBar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
 import { fetchJob } from '@/lib/api/jobs';
@@ -24,6 +22,10 @@ function getTaskAssigneeIds(task: JobWorkTask): number[] {
     return task.assignedEmployees.map((e) => e.id);
   }
   return task.assignedEmployeeId ? [task.assignedEmployeeId] : [];
+}
+
+function sameIds(a: number[], b: number[]) {
+  return a.length === b.length && a.every((id) => b.includes(id));
 }
 
 export default function JobAssignmentPage() {
@@ -85,10 +87,7 @@ function JobAssignmentContent() {
   const submitAssign = async (task: JobWorkTask) => {
     const employeeIds = selection[task.id] ?? [];
     const currentIds = getTaskAssigneeIds(task);
-    const same =
-      employeeIds.length === currentIds.length &&
-      employeeIds.every((id) => currentIds.includes(id));
-    if (same) {
+    if (sameIds(employeeIds, currentIds)) {
       toast.info('No changes to save for this work type');
       return;
     }
@@ -111,100 +110,62 @@ function JobAssignmentContent() {
 
   if (loading || !job) return <LoadingSpinner />;
 
-  const assignedCount = tasks.filter((t) => getTaskAssigneeIds(t).length > 0).length;
+  const assignedCount = tasks.filter(
+    (t) => getTaskAssigneeIds(t).length > 0,
+  ).length;
 
   return (
     <>
       <PageHeader
         title={`Assign — ${job.jobNumber}`}
         subtitle={`${job.title} · ${formatCustomerLabel(job.customer)}`}
-        actions={
-          <Link href="/admin/assignments" className="btn btn-outline-secondary">
-            Back to assignments
-          </Link>
-        }
+        actions={<BackButton href="/admin/assignments" />}
       />
 
-      <div className="row g-3 mb-4">
-        <div className="col-md-4">
-          <Card className="border-0 shadow-sm h-100">
-            <Card.Body>
-              <div className="text-muted small text-uppercase">Progress</div>
-              <div className="mt-2">
-                <JobProgressBar value={job.progress ?? 0} />
-              </div>
-            </Card.Body>
-          </Card>
-        </div>
-        <div className="col-md-4">
-          <Card className="border-0 shadow-sm h-100">
-            <Card.Body>
-              <div className="text-muted small text-uppercase">Job status</div>
-              <div className="mt-2">
-                <StatusBadge status={job.status} />
-              </div>
-            </Card.Body>
-          </Card>
-        </div>
-        <div className="col-md-4">
-          <Card className="border-0 shadow-sm h-100">
-            <Card.Body>
-              <div className="text-muted small text-uppercase">Assignment</div>
-              <div className="fs-5 fw-semibold mt-1">
-                {assignedCount}/{tasks.length} work types assigned
-              </div>
-            </Card.Body>
-          </Card>
-        </div>
+      <div className="text-muted small mb-3">
+        {assignedCount} of {tasks.length} work type
+        {tasks.length === 1 ? '' : 's'} assigned
       </div>
 
-      <Card className="border-0 shadow-sm">
-        <Card.Header className="bg-white fw-semibold">
-          Assign multiple employees to each work type
-        </Card.Header>
-        <div className="table-responsive">
-          <Table hover className="mb-0 align-middle">
-            <thead className="table-light">
-              <tr>
-                <th style={{ width: 70 }}>Sr. No</th>
-                <th>Work type</th>
-                <th>Overall status</th>
-                <th style={{ minWidth: 220 }}>Employee work status</th>
-                <th style={{ minWidth: 280 }}>Select employees</th>
-                <th style={{ width: 130 }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="text-center text-muted py-4">
-                    No work types on this job
-                  </td>
-                </tr>
-              ) : (
-                tasks.map((task, index) => {
-                  const selected = selection[task.id] ?? [];
-                  return (
-                    <tr key={task.id}>
-                      <td>{index + 1}</td>
-                      <td>
+      {tasks.length === 0 ? (
+        <Card className="border-0 shadow-sm">
+          <Card.Body className="text-center text-muted py-5">
+            No work types on this job.
+          </Card.Body>
+        </Card>
+      ) : (
+        <div className="row g-3">
+          {tasks.map((task, index) => {
+            const selected = selection[task.id] ?? [];
+            const savedIds = getTaskAssigneeIds(task);
+            const dirty = !sameIds(selected, savedIds);
+            return (
+              <div key={task.id} className="col-12">
+                <Card className="border-0 shadow-sm">
+                  <Card.Body>
+                    <div className="row g-3 align-items-center">
+                      <div className="col-md-4">
+                        <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                          <span className="text-muted small">
+                            #{index + 1}
+                          </span>
+                          <StatusBadge status={task.status} />
+                        </div>
                         <div className="fw-semibold">
-                          {task.jobWorkType?.name ?? '—'}
+                          {task.jobWorkType?.name ?? 'Work type'}
                         </div>
                         <div className="small text-muted">
                           Seq {task.sequence}
                           {task.jobWorkType?.code
                             ? ` · ${task.jobWorkType.code}`
                             : ''}
+                          {savedIds.length
+                            ? ` · ${savedIds.length} assigned`
+                            : ' · Not assigned'}
                         </div>
-                      </td>
-                      <td>
-                        <StatusBadge status={task.status} />
-                      </td>
-                      <td>
-                        <AssigneeStatusList task={task} />
-                      </td>
-                      <td>
+                      </div>
+                      <div className="col-md-6">
+                        <label className="form-label">Employees</label>
                         <SearchableMultiSelect
                           options={employeeOptions}
                           value={selected}
@@ -219,29 +180,25 @@ function JobAssignmentContent() {
                           emptyMessage="No employees match your search"
                           disabled={savingId === task.id}
                         />
-                      </td>
-                      <td>
+                      </div>
+                      <div className="col-md-2 d-flex align-items-center">
                         <Button
-                          size="sm"
-                          variant={
-                            getTaskAssigneeIds(task).length
-                              ? 'outline-primary'
-                              : 'primary'
-                          }
-                          disabled={savingId === task.id}
+                          className="w-100"
+                          variant={dirty ? 'primary' : 'outline-primary'}
+                          disabled={savingId === task.id || !dirty}
                           onClick={() => submitAssign(task)}
                         >
                           {savingId === task.id ? 'Saving…' : 'Save'}
                         </Button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </Table>
+                      </div>
+                    </div>
+                  </Card.Body>
+                </Card>
+              </div>
+            );
+          })}
         </div>
-      </Card>
+      )}
     </>
   );
 }
