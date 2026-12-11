@@ -14,6 +14,7 @@ import { UserRole, JobWorkTaskStatus } from '../../common/enums/index.js';
 import type { AuthUserPayload } from '../auth/interfaces/auth-user.interface.js';
 import { JobWorkTasksService } from '../job-work-tasks/job-work-tasks.service.js';
 import { EmployeeTaskStatusDto } from '../job-work-tasks/dto/employee-status.dto.js';
+import { TaskManagerRemarksDto } from '../job-work-tasks/dto/task-manager-remarks.dto.js';
 
 @ApiTags('task-manager')
 @ApiBearerAuth()
@@ -45,5 +46,14 @@ export class TaskManagerPortalController {
     @CurrentUser() user: AuthUserPayload,
   ) {
     return this.tasks.updateTaskManagerTaskStatus(id, dto, user);
+  }
+
+  @Patch('my-work/:id/remarks')
+  updateRemarks(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: TaskManagerRemarksDto,
+    @CurrentUser() user: AuthUserPayload,
+  ) {
+    return this.tasks.updateTaskManagerRemarks(id, dto.remarks, user);
   }
 }

@@ -70,6 +70,9 @@ export class JobWorkTask extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   remarks?: string | null;
 
+  @Column({ name: 'rework_remarks', type: 'text', nullable: true })
+  reworkRemarks?: string | null;
+
   @OneToMany(() => JobWorkAssignment, (assignment) => assignment.jobWorkTask)
   assignments: Relation<JobWorkAssignment[]>;
 

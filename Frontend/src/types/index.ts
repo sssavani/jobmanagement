@@ -280,21 +280,9 @@ export interface JobWorkType {
   sequence: number;
   description?: string | null;
   isActive: boolean;
+  attachmentEnabled?: boolean;
   usageCount?: number;
   canDelete?: boolean;
-}
-
-export interface JobTypeOption {
-  id: number;
-  jobTypeId: number;
-  label: string;
-  sequence: number;
-}
-
-export interface JobType {
-  id: number;
-  name: string;
-  options?: JobTypeOption[];
 }
 
 export interface TaskAssignee {
@@ -327,6 +315,7 @@ export interface JobWorkTask {
   startedAt?: string | null;
   completedAt?: string | null;
   remarks?: string | null;
+  reworkRemarks?: string | null;
   job?: Job;
   jobWorkType?: JobWorkType;
   assignedEmployee?: Employee | null;
@@ -338,29 +327,12 @@ export interface JobWorkTask {
 
 export interface JobAttachment {
   id: number;
+  jobId?: number;
+  jobWorkTaskId?: number | null;
   fileName: string;
   filePath: string;
   mimeType?: string;
   uploadedAt?: string;
-}
-
-export interface JobOptionValue {
-  id: number;
-  jobId: number;
-  jobTypeId?: number | null;
-  jobTypeOptionId?: number | null;
-  label: string;
-  value: string;
-  sequence: number;
-}
-
-export interface JobTypeOnJob {
-  linkId?: number;
-  id: number;
-  name: string;
-  sequence: number;
-  options?: JobTypeOption[];
-  optionValues?: JobOptionValue[];
 }
 
 export interface Job {
@@ -368,9 +340,6 @@ export interface Job {
   jobNumber: string;
   customerId: number;
   customer?: Customer;
-  jobTypeId?: number | null;
-  jobType?: JobType | null;
-  jobTypes?: JobTypeOnJob[];
   title: string;
   description?: string | null;
   quantity: number;
@@ -383,7 +352,6 @@ export interface Job {
   progress?: number;
   assignedTaskCount?: number;
   canDelete?: boolean;
-  optionValues?: JobOptionValue[];
   workTasks?: JobWorkTask[];
   attachments?: JobAttachment[];
   attachmentSummary?: {
@@ -543,11 +511,21 @@ export interface JobStock {
   wastage: StockMovement[];
 }
 
+export interface CustomerWorkTypeRemarkRow {
+  taskId: number;
+  jobId: number;
+  jobNumber: string;
+  jobTitle: string;
+  workType: string;
+  remark: string;
+}
+
 export interface CustomerDashboardStats {
   totalJobs: number;
   jobsByStatus: { status: JobStatus; count: number }[];
   totalWorkTasks: number;
   workByStatus: { status: JobWorkTaskStatus; count: number }[];
+  workTypeRemarks?: CustomerWorkTypeRemarkRow[];
 }
 
 export interface JobReportRow {

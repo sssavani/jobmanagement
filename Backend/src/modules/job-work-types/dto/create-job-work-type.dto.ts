@@ -36,4 +36,11 @@ export class CreateJobWorkTypeDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Allow attachments on this work type for admin assign and task manager',
+  })
+  @IsOptional()
+  @IsBoolean()
+  attachmentEnabled?: boolean;
 }

@@ -19,28 +19,22 @@ type NavItem = {
 const NAV: NavItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
   {
-    href: '/admin/jobs',
-    label: 'Job',
-    icon: 'bi-briefcase',
-    permission: 'job.view',
-  },
-  {
-    href: '/admin/job-types',
-    label: 'Job Type',
-    icon: 'bi-tags',
-    permission: 'job_type.view',
-  },
-  {
     href: '/admin/customers',
     label: 'Customer',
     icon: 'bi-building',
     permission: 'customer.view',
   },
   {
-    href: '/admin/employees',
-    label: 'Employee',
-    icon: 'bi-people',
-    permission: 'employee.view',
+    href: '/admin/jobs',
+    label: 'Job',
+    icon: 'bi-briefcase',
+    permission: 'job.view',
+  },
+  {
+    href: '/admin/assignments',
+    label: 'Assignment',
+    icon: 'bi-person-check',
+    permission: 'assignment.view',
   },
   {
     href: '/admin/task-managers',
@@ -49,10 +43,10 @@ const NAV: NavItem[] = [
     permission: 'task_manager.view',
   },
   {
-    href: '/admin/assignments',
-    label: 'Assignment',
-    icon: 'bi-person-check',
-    permission: 'assignment.view',
+    href: '/admin/employees',
+    label: 'Employee',
+    icon: 'bi-people',
+    permission: 'employee.view',
   },
   {
     label: 'Salary',

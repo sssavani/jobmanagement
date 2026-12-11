@@ -22,6 +22,7 @@ export function WorkTypeForm({
     resolver: zodResolver(workTypeSchema),
     defaultValues: {
       name: '',
+      attachmentEnabled: false,
       ...initialValues,
     },
   });
@@ -41,6 +42,24 @@ export function WorkTypeForm({
               <Form.Control.Feedback type="invalid">
                 {form.formState.errors.name?.message}
               </Form.Control.Feedback>
+            </div>
+            <div>
+              <Form.Label>Attachment option</Form.Label>
+              <Form.Select
+                value={form.watch('attachmentEnabled') ? 'yes' : 'no'}
+                onChange={(e) =>
+                  form.setValue('attachmentEnabled', e.target.value === 'yes', {
+                    shouldValidate: true,
+                  })
+                }
+              >
+                <option value="no">No — attachments disabled</option>
+                <option value="yes">Yes — attachments enabled</option>
+              </Form.Select>
+              <Form.Text muted>
+                If Yes, admin can attach files when assigning, and task managers can
+                upload attachments for this work type.
+              </Form.Text>
             </div>
           </div>
           <div className="d-flex gap-2 mt-4">

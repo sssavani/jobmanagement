@@ -11,14 +11,17 @@ export async function fetchWorkType(id: number) {
   return data;
 }
 
-export async function createWorkType(payload: { name: string }) {
+export async function createWorkType(payload: {
+  name: string;
+  attachmentEnabled?: boolean;
+}) {
   const { data } = await api.post<JobWorkType>('/job-work-types', payload);
   return data;
 }
 
 export async function updateWorkType(
   id: number,
-  payload: { name?: string },
+  payload: { name?: string; attachmentEnabled?: boolean },
 ) {
   const { data } = await api.patch<JobWorkType>(`/job-work-types/${id}`, payload);
   return data;

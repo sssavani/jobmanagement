@@ -116,6 +116,11 @@ export default function WorkTypesPage() {
               render: (r) => r.name,
             },
             {
+              key: 'attachment',
+              header: 'Attachment',
+              render: (r) => (r.attachmentEnabled ? 'Yes' : 'No'),
+            },
+            {
               key: 'actions',
               header: 'Actions',
               render: (r) => (

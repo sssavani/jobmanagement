@@ -10,48 +10,14 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  ValidateNested,
 } from 'class-validator';
 import { JobPriority } from '../../../common/enums/index.js';
-
-export class JobOptionValueInputDto {
-  @ApiProperty()
-  @Type(() => Number)
-  @IsInt()
-  optionId: number;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  value?: string;
-}
-
-export class JobTypeEntryInputDto {
-  @ApiProperty()
-  @Type(() => Number)
-  @IsInt()
-  jobTypeId: number;
-
-  @ApiPropertyOptional({ type: [JobOptionValueInputDto] })
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => JobOptionValueInputDto)
-  optionValues?: JobOptionValueInputDto[];
-}
 
 export class CreateJobDto {
   @ApiProperty()
   @Type(() => Number)
   @IsInt()
   customerId: number;
-
-  @ApiProperty({ type: [JobTypeEntryInputDto] })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ValidateNested({ each: true })
-  @Type(() => JobTypeEntryInputDto)
-  jobTypes: JobTypeEntryInputDto[];
 
   @ApiProperty()
   @IsString()

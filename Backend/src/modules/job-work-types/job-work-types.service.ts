@@ -110,6 +110,7 @@ export class JobWorkTypesService {
         sequence,
         description: dto.description?.trim() || null,
         isActive: dto.isActive ?? true,
+        attachmentEnabled: dto.attachmentEnabled ?? false,
       }),
     );
 
@@ -138,6 +139,9 @@ export class JobWorkTypesService {
       wt.description = dto.description?.trim() || null;
     }
     if (dto.isActive !== undefined) wt.isActive = dto.isActive;
+    if (dto.attachmentEnabled !== undefined) {
+      wt.attachmentEnabled = dto.attachmentEnabled;
+    }
 
     const saved = await this.repo.save(wt);
     const usageCount = await this.taskRepo.count({

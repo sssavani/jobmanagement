@@ -3,16 +3,19 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Card } from 'react-bootstrap';
+import { Button, Card } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { JobTypesDetailCard } from '@/components/jobs/JobTypesDetailCard';
+import {
+  downloadJobAttachment,
+  fetchJobAttachments,
+} from '@/lib/api/attachments';
 import { fetchTaskManagerMyWork } from '@/lib/api/taskManagerWork';
-import type { JobWorkTask } from '@/types';
+import type { JobAttachment, JobWorkTask } from '@/types';
 import { JobWorkTaskStatus } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 import { formatCustomerLabel } from '@/lib/formatCustomer';
@@ -29,6 +32,8 @@ function TaskManagerJobWorkContent() {
   const params = useParams();
   const jobId = Number(params.jobId);
   const [tasks, setTasks] = useState<JobWorkTask[]>([]);
+  const [attachments, setAttachments] = useState<JobAttachment[]>([]);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -36,7 +41,21 @@ function TaskManagerJobWorkContent() {
     setLoading(true);
     try {
       const all = await fetchTaskManagerMyWork();
-      setTasks(all.filter((t) => t.jobId === jobId));
+      const jobTasks = all.filter((t) => t.jobId === jobId);
+      setTasks(jobTasks);
+      const fromJob =
+        jobTasks[0]?.job?.attachmentSummary?.attachments ??
+        jobTasks[0]?.job?.attachments ??
+        [];
+      if (fromJob.length) {
+        setAttachments(fromJob);
+      } else {
+        try {
+          setAttachments(await fetchJobAttachments(jobId));
+        } catch {
+          setAttachments([]);
+        }
+      }
     } catch (e) {
       toast.error(getApiErrorMessage(e));
     } finally {
@@ -59,6 +78,17 @@ function TaskManagerJobWorkContent() {
       ),
     [tasks],
   );
+
+  const onDownload = async (attachment: JobAttachment) => {
+    setDownloadingId(attachment.id);
+    try {
+      await downloadJobAttachment(jobId, attachment.id, attachment.fileName);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   if (loading) return <LoadingSpinner />;
 
@@ -101,7 +131,40 @@ function TaskManagerJobWorkContent() {
         </Card.Body>
       </Card>
 
-      <JobTypesDetailCard job={job} className="mb-3" />
+      <Card className="border-0 shadow-sm mb-3">
+        <Card.Header className="bg-white fw-semibold">
+          Documents
+          {attachments.length ? ` (${attachments.length})` : ''}
+        </Card.Header>
+        <Card.Body>
+          {attachments.length ? (
+            <div className="d-flex flex-column gap-2">
+              {attachments.map((a) => (
+                <div
+                  key={a.id}
+                  className="d-flex justify-content-between align-items-center gap-2 border rounded px-3 py-2"
+                >
+                  <div className="small text-break">
+                    <i className="bi bi-paperclip me-2 text-muted" />
+                    {a.fileName}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline-secondary"
+                    disabled={downloadingId === a.id}
+                    onClick={() => onDownload(a)}
+                  >
+                    <i className="bi bi-download me-1" />
+                    {downloadingId === a.id ? 'Downloading…' : 'Download'}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-muted small mb-0">No documents attached.</p>
+          )}
+        </Card.Body>
+      </Card>
 
       <Card className="border-0 shadow-sm">
         <Card.Header className="bg-white fw-semibold">
@@ -133,6 +196,17 @@ function TaskManagerJobWorkContent() {
               render: (r) => (
                 <StatusBadge status={r.myStatus ?? JobWorkTaskStatus.PENDING} />
               ),
+            },
+            {
+              key: 'remark',
+              header: 'Remark',
+              render: (r) => (r.remarks?.trim() ? r.remarks : '—'),
+            },
+            {
+              key: 'rework',
+              header: 'Rework remark',
+              render: (r) =>
+                r.reworkRemarks?.trim() ? r.reworkRemarks : '—',
             },
             {
               key: 'actions',

@@ -269,6 +269,32 @@ export class JobWorkTasksService {
     return this.findOne(taskId);
   }
 
+  async updateTaskManagerRemarks(
+    taskId: number,
+    remarks: string,
+    user: AuthUserPayload,
+  ): Promise<JobWorkTaskWithAssignees> {
+    const userId = Number(user.sub);
+    const task = await this.findOne(taskId);
+    await this.assertTaskManagerAssigned(task.id, userId);
+
+    const note = remarks.trim();
+    if (!note) {
+      throw new BadRequestException('Remark is required');
+    }
+
+    task.remarks = note;
+    await this.taskRepo.save(task);
+
+    let assignment = await this.getActiveAssignment(task.id, userId);
+    if (assignment) {
+      assignment.remarks = note;
+      await this.assignmentRepo.save(assignment);
+    }
+
+    return this.withTaskManagerView(await this.findOne(taskId), userId);
+  }
+
   async updateTaskManagerTaskStatus(
     taskId: number,
     dto: EmployeeTaskStatusDto,
@@ -296,21 +322,38 @@ export class JobWorkTasksService {
     const newStatus = dto.status;
     const oldStatus = assignment.status ?? JobWorkTaskStatus.PENDING;
 
-    if (oldStatus === JobWorkTaskStatus.COMPLETED) {
-      throw new BadRequestException('Completed tasks cannot be changed');
-    }
-
     this.assertValidTransition(oldStatus, newStatus, dto.remarks);
 
+    const isRework =
+      oldStatus === JobWorkTaskStatus.COMPLETED &&
+      newStatus === JobWorkTaskStatus.IN_PROGRESS;
+
     assignment.status = newStatus;
-    if (newStatus === JobWorkTaskStatus.IN_PROGRESS && !assignment.startedAt) {
-      assignment.startedAt = new Date();
+    if (newStatus === JobWorkTaskStatus.IN_PROGRESS) {
+      if (!assignment.startedAt || isRework) {
+        assignment.startedAt = new Date();
+      }
+      assignment.completedAt = null;
     }
     if (newStatus === JobWorkTaskStatus.COMPLETED) {
       assignment.completedAt = new Date();
     }
     if (dto.remarks) assignment.remarks = dto.remarks;
     await this.assignmentRepo.save(assignment);
+
+    if (isRework || newStatus === JobWorkTaskStatus.COMPLETED) {
+      const fresh = await this.taskRepo.findOne({ where: { id: task.id } });
+      if (fresh) {
+        if (isRework) {
+          fresh.reworkRemarks = dto.remarks?.trim() || null;
+          fresh.completedAt = null;
+        }
+        if (newStatus === JobWorkTaskStatus.COMPLETED) {
+          fresh.remarks = dto.remarks?.trim() || null;
+        }
+        await this.taskRepo.save(fresh);
+      }
+    }
 
     await this.syncTaskStatusFromAssignees(task.id);
     await this.writeHistory(task, oldStatus, newStatus, user, dto.remarks);
@@ -352,7 +395,7 @@ export class JobWorkTasksService {
     qb.orderBy('t.updatedAt', 'DESC');
     const tasks = await qb.getMany();
     const withAssignees = tasks.map((task) => this.withActiveAssignees(task));
-    const enriched = await this.attachJobTypesToTasks(withAssignees);
+    const enriched = await this.attachJobSummaryToTasks(withAssignees);
     const mapped = enriched.map((task) =>
       this.withTaskManagerView(task, userId),
     );
@@ -366,11 +409,11 @@ export class JobWorkTasksService {
   ): Promise<JobWorkTaskWithAssignees> {
     const task = await this.findOne(taskId);
     await this.assertTaskManagerAssigned(task.id, userId);
-    const [enriched] = await this.attachJobTypesToTasks([task]);
+    const [enriched] = await this.attachJobSummaryToTasks([task]);
     return this.withTaskManagerView(enriched, userId);
   }
 
-  private async attachJobTypesToTasks(
+  private async attachJobSummaryToTasks(
     tasks: JobWorkTaskWithAssignees[],
   ): Promise<JobWorkTaskWithAssignees[]> {
     const jobIds = [
@@ -402,10 +445,8 @@ export class JobWorkTasksService {
         title: fullJob.title,
         description: fullJob.description,
         customer: fullJob.customer ?? task.job?.customer,
-        jobTypeId: fullJob.jobTypeId,
-        jobType: fullJob.jobType,
-        jobTypes: fullJob.jobTypes,
-        optionValues: fullJob.optionValues,
+        attachmentSummary: fullJob.attachmentSummary,
+        attachments: fullJob.attachmentSummary?.attachments ?? [],
       });
       return Object.assign(task, { job });
     });
@@ -515,7 +556,7 @@ export class JobWorkTasksService {
     }
     if (nextStatus === JobWorkTaskStatus.COMPLETED) {
       task.completedAt = new Date();
-    } else if (nextStatus === JobWorkTaskStatus.PENDING) {
+    } else {
       task.completedAt = null;
     }
     await this.taskRepo.save(task);
@@ -560,7 +601,7 @@ export class JobWorkTasksService {
         JobWorkTaskStatus.COMPLETED,
       ],
       [JobWorkTaskStatus.ON_HOLD]: [JobWorkTaskStatus.IN_PROGRESS],
-      [JobWorkTaskStatus.COMPLETED]: [],
+      [JobWorkTaskStatus.COMPLETED]: [JobWorkTaskStatus.IN_PROGRESS],
     };
     if (!allowed[from]?.includes(to)) {
       throw new BadRequestException(
@@ -569,6 +610,16 @@ export class JobWorkTasksService {
     }
     if (to === JobWorkTaskStatus.ON_HOLD && !remarks?.trim()) {
       throw new BadRequestException('Remarks required when putting on hold');
+    }
+    if (to === JobWorkTaskStatus.COMPLETED && !remarks?.trim()) {
+      throw new BadRequestException('Remarks required when completing work');
+    }
+    if (
+      from === JobWorkTaskStatus.COMPLETED &&
+      to === JobWorkTaskStatus.IN_PROGRESS &&
+      !remarks?.trim()
+    ) {
+      throw new BadRequestException('Remarks required when starting rework');
     }
   }
 

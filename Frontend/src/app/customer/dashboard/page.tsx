@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Row, Col } from 'react-bootstrap';
+import { Card, Col, Row } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatCard } from '@/components/ui/StatCard';
+import { DataTable } from '@/components/ui/DataTable';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { fetchCustomerDashboard } from '@/lib/api/customerPortal';
-import type { CustomerDashboardStats, JobStatus, JobWorkTaskStatus } from '@/types';
+import type {
+  CustomerDashboardStats,
+  CustomerWorkTypeRemarkRow,
+  JobStatus,
+} from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 
 const JOB_STATUS_ORDER: JobStatus[] = [
@@ -17,13 +22,6 @@ const JOB_STATUS_ORDER: JobStatus[] = [
   'ON_HOLD',
   'COMPLETED',
   'CANCELLED',
-];
-
-const WORK_STATUS_ORDER: JobWorkTaskStatus[] = [
-  'PENDING',
-  'IN_PROGRESS',
-  'ON_HOLD',
-  'COMPLETED',
 ];
 
 export default function CustomerDashboardPage() {
@@ -47,14 +45,13 @@ export default function CustomerDashboardPage() {
 
   const jobCount = (status: JobStatus) =>
     data.jobsByStatus.find((s) => s.status === status)?.count ?? 0;
-  const workCount = (status: JobWorkTaskStatus) =>
-    data.workByStatus.find((s) => s.status === status)?.count ?? 0;
+  const remarkRows = data.workTypeRemarks ?? [];
 
   return (
     <>
       <PageHeader
         title="Dashboard"
-        subtitle="Overview of your jobs and work progress"
+        subtitle="Overview of your jobs"
         actions={
           <Link href="/customer/jobs" className="btn btn-primary">
             View jobs
@@ -75,31 +72,43 @@ export default function CustomerDashboardPage() {
           </Col>
         ))}
       </Row>
-      <h2 className="h5 mb-3">Work task status</h2>
-      <Row className="g-3">
-        <Col md={6} xl={3}>
-          <StatCard
-            title="Total work tasks"
-            value={data.totalWorkTasks}
-            icon="bi-list-check"
+
+      <Card className="border-0 shadow-sm">
+        <Card.Header className="bg-white fw-semibold">
+          Work type remarks
+        </Card.Header>
+        <Card.Body className="p-0">
+          <DataTable
+            rows={remarkRows}
+            rowKey={(r: CustomerWorkTypeRemarkRow) => r.taskId}
+            emptyTitle="No work type remarks yet"
+            columns={[
+              {
+                key: 'job',
+                header: 'Job #',
+                render: (r) => (
+                  <Link href={`/customer/jobs/${r.jobId}`}>{r.jobNumber}</Link>
+                ),
+              },
+              {
+                key: 'title',
+                header: 'Job Title',
+                render: (r) => r.jobTitle || '—',
+              },
+              {
+                key: 'workType',
+                header: 'Work Type',
+                render: (r) => r.workType || '—',
+              },
+              {
+                key: 'remark',
+                header: 'Remark',
+                render: (r) => r.remark || '—',
+              },
+            ]}
           />
-        </Col>
-        {WORK_STATUS_ORDER.map((status) => (
-          <Col md={6} xl={3} key={status}>
-            <StatCard
-              title={status.replace(/_/g, ' ')}
-              value={workCount(status)}
-              icon={
-                status === 'COMPLETED'
-                  ? 'bi-check-circle'
-                  : status === 'IN_PROGRESS'
-                    ? 'bi-play'
-                    : 'bi-hourglass'
-              }
-            />
-          </Col>
-        ))}
-      </Row>
+        </Card.Body>
+      </Card>
     </>
   );
 }

@@ -14,7 +14,10 @@ export default function NewWorkTypePage() {
 
   const onSubmit = async (values: WorkTypeFormValues) => {
     try {
-      await createWorkType({ name: values.name });
+      await createWorkType({
+        name: values.name,
+        attachmentEnabled: values.attachmentEnabled,
+      });
       toast.success('Job work type added');
       router.push('/admin/work-types');
     } catch (e) {

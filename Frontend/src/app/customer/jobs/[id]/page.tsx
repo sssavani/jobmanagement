@@ -141,13 +141,15 @@ function CustomerJobDetailContent() {
               <th>Work type</th>
               <th>Status</th>
               <th>Assigned to</th>
+              <th>Remark</th>
+              <th>Rework remark</th>
               <th>Completed</th>
             </tr>
           </thead>
           <tbody>
             {tasks.length === 0 ? (
               <tr>
-                <td colSpan={5} className="text-center text-muted py-4">
+                <td colSpan={7} className="text-center text-muted py-4">
                   No work types on this job yet
                 </td>
               </tr>
@@ -160,6 +162,12 @@ function CustomerJobDetailContent() {
                     <StatusBadge status={t.status} />
                   </td>
                   <td>{formatAssignedTo(t)}</td>
+                  <td className="small">
+                    {t.remarks?.trim() ? t.remarks : '—'}
+                  </td>
+                  <td className="small">
+                    {t.reworkRemarks?.trim() ? t.reworkRemarks : '—'}
+                  </td>
                   <td>
                     {t.completedAt
                       ? new Date(t.completedAt).toLocaleString()

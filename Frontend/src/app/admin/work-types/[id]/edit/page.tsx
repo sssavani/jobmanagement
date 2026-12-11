@@ -43,7 +43,10 @@ function EditWorkTypeContent() {
 
   const onSubmit = async (values: WorkTypeFormValues) => {
     try {
-      await updateWorkType(id, { name: values.name });
+      await updateWorkType(id, {
+        name: values.name,
+        attachmentEnabled: values.attachmentEnabled,
+      });
       toast.success('Job work type updated');
       router.push('/admin/work-types');
     } catch (e) {
@@ -62,7 +65,10 @@ function EditWorkTypeContent() {
       />
       <WorkTypeForm
         isEdit
-        initialValues={{ name: workType.name }}
+        initialValues={{
+          name: workType.name,
+          attachmentEnabled: !!workType.attachmentEnabled,
+        }}
         onSubmit={onSubmit}
         onCancel={() => router.push('/admin/work-types')}
       />

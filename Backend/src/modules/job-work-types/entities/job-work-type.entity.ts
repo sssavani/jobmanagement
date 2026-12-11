@@ -18,4 +18,7 @@ export class JobWorkType extends BaseEntity {
 
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
+
+  @Column({ name: 'attachment_enabled', type: 'boolean', default: false })
+  attachmentEnabled: boolean;
 }

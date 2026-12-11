@@ -34,11 +34,6 @@ export const PERMISSION_CATALOG: PermissionModule[] = [
     ],
   },
   {
-    key: 'job_type',
-    label: 'Job Type',
-    actions: [...CRUD],
-  },
-  {
     key: 'job',
     label: 'Job',
     actions: [...CRUD],

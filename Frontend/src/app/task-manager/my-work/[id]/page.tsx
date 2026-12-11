@@ -6,10 +6,11 @@ import { Button, Card, Form, Modal } from 'react-bootstrap';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { JobTypesDetailCard } from '@/components/jobs/JobTypesDetailCard';
+import { WorkTaskAttachments } from '@/components/ui/WorkTaskAttachments';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   fetchTaskManagerMyWorkItem,
+  updateTaskManagerMyWorkRemarks,
   updateTaskManagerMyWorkStatus,
 } from '@/lib/api/taskManagerWork';
 import type { JobWorkTask } from '@/types';
@@ -35,7 +36,10 @@ function TaskManagerMyWorkDetailContent() {
   const [loading, setLoading] = useState(true);
   const [holdOpen, setHoldOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
+  const [reworkOpen, setReworkOpen] = useState(false);
+  const [remarkOpen, setRemarkOpen] = useState(false);
   const [remarks, setRemarks] = useState('');
+  const [savingRemark, setSavingRemark] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -59,6 +63,7 @@ function TaskManagerMyWorkDetailContent() {
       toast.success('Status updated');
       setHoldOpen(false);
       setCompleteOpen(false);
+      setReworkOpen(false);
       setRemarks('');
       load();
     } catch (e) {
@@ -66,10 +71,31 @@ function TaskManagerMyWorkDetailContent() {
     }
   };
 
+  const saveRemark = async () => {
+    const note = remarks.trim();
+    if (!note) {
+      toast.error('Remark is required');
+      return;
+    }
+    setSavingRemark(true);
+    try {
+      await updateTaskManagerMyWorkRemarks(taskId, note);
+      toast.success('Remark saved');
+      setRemarkOpen(false);
+      setRemarks('');
+      await load();
+    } catch (e) {
+      toast.error(getApiErrorMessage(e));
+    } finally {
+      setSavingRemark(false);
+    }
+  };
+
   if (loading || !task) return <LoadingSpinner />;
 
   const myStatus = task.myStatus ?? JobWorkTaskStatus.PENDING;
   const canStart = myStatus === JobWorkTaskStatus.PENDING;
+  const canRestart = myStatus === JobWorkTaskStatus.COMPLETED;
   const canHold = myStatus === JobWorkTaskStatus.IN_PROGRESS;
   const canResume = myStatus === JobWorkTaskStatus.ON_HOLD;
   const canComplete = myStatus === JobWorkTaskStatus.IN_PROGRESS;
@@ -99,13 +125,22 @@ function TaskManagerMyWorkDetailContent() {
             <strong>Work type:</strong> {task.jobWorkType?.name ?? '—'}
           </p>
           <p className="mb-1">
-            <strong>Remarks:</strong>{' '}
+            <strong>Job remarks:</strong>{' '}
             {task.job?.description?.trim() ? task.job.description : '—'}
+          </p>
+          <p className="mb-1">
+            <strong>Work type remark:</strong>{' '}
+            {task.remarks?.trim() ? task.remarks : '—'}
           </p>
           <p className="mb-1 d-flex align-items-center gap-2 flex-wrap">
             <strong>My work status:</strong>
             <StatusBadge status={myStatus} />
           </p>
+          {task.reworkRemarks?.trim() ? (
+            <p className="mb-1">
+              <strong>Rework remark:</strong> {task.reworkRemarks}
+            </p>
+          ) : null}
           {otherAssignees.length > 0 ? (
             <div className="mt-3">
               <div className="small text-muted mb-2">
@@ -142,7 +177,6 @@ function TaskManagerMyWorkDetailContent() {
           ) : null}
         </Card.Body>
       </Card>
-      <JobTypesDetailCard job={task.job} className="mb-3" />
       <div className="d-flex flex-wrap gap-2">
         {canStart ? (
           <Button
@@ -150,6 +184,11 @@ function TaskManagerMyWorkDetailContent() {
             onClick={() => changeStatus(JobWorkTaskStatus.IN_PROGRESS)}
           >
             Start work
+          </Button>
+        ) : null}
+        {canRestart ? (
+          <Button className="btn-accent" onClick={() => setReworkOpen(true)}>
+            Rework
           </Button>
         ) : null}
         {canHold ? (
@@ -168,6 +207,15 @@ function TaskManagerMyWorkDetailContent() {
           </Button>
         ) : null}
         <Button
+          variant="outline-primary"
+          onClick={() => {
+            setRemarks(task.remarks?.trim() ?? '');
+            setRemarkOpen(true);
+          }}
+        >
+          Remark
+        </Button>
+        <Button
           variant="outline-secondary"
           onClick={() =>
             router.push(
@@ -180,6 +228,18 @@ function TaskManagerMyWorkDetailContent() {
           Back to work types
         </Button>
       </div>
+
+      {task.jobWorkType?.attachmentEnabled && task.jobId ? (
+        <Card className="border-0 shadow-sm mt-3">
+          <Card.Body>
+            <WorkTaskAttachments
+              jobId={task.jobId}
+              taskId={task.id}
+              canUpload
+            />
+          </Card.Body>
+        </Card>
+      ) : null}
 
       <Modal show={holdOpen} onHide={() => setHoldOpen(false)}>
         <Modal.Header closeButton>
@@ -204,28 +264,133 @@ function TaskManagerMyWorkDetailContent() {
         </Modal.Footer>
       </Modal>
 
-      <Modal show={completeOpen} onHide={() => setCompleteOpen(false)}>
+      <Modal
+        show={completeOpen}
+        onHide={() => {
+          setCompleteOpen(false);
+          setRemarks('');
+        }}
+      >
         <Modal.Header closeButton>
-          <Modal.Title>Completion remarks</Modal.Title>
+          <Modal.Title>Completion remark</Modal.Title>
         </Modal.Header>
         <Modal.Body>
+          <Form.Label>
+            Remark <span className="text-danger">*</span>
+          </Form.Label>
           <Form.Control
             as="textarea"
             rows={3}
             value={remarks}
             onChange={(e) => setRemarks(e.target.value)}
-            placeholder="Optional notes"
+            placeholder="Required — add a remark before completing"
           />
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="outline-secondary" onClick={() => setCompleteOpen(false)}>
+          <Button
+            variant="outline-secondary"
+            onClick={() => {
+              setCompleteOpen(false);
+              setRemarks('');
+            }}
+          >
             Cancel
           </Button>
           <Button
             variant="success"
-            onClick={() => changeStatus(JobWorkTaskStatus.COMPLETED, remarks)}
+            disabled={!remarks.trim()}
+            onClick={() =>
+              changeStatus(JobWorkTaskStatus.COMPLETED, remarks.trim())
+            }
           >
             Mark complete
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      <Modal
+        show={reworkOpen}
+        onHide={() => {
+          setReworkOpen(false);
+          setRemarks('');
+        }}
+      >
+        <Modal.Header closeButton>
+          <Modal.Title>Rework remark</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form.Label>
+            Remark <span className="text-danger">*</span>
+          </Form.Label>
+          <Form.Control
+            as="textarea"
+            rows={3}
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value)}
+            placeholder="Required — why is this work type being reworked?"
+          />
+        </Modal.Body>
+        <Modal.Footer>
+          <Button
+            variant="outline-secondary"
+            onClick={() => {
+              setReworkOpen(false);
+              setRemarks('');
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="btn-accent"
+            disabled={!remarks.trim()}
+            onClick={() =>
+              changeStatus(JobWorkTaskStatus.IN_PROGRESS, remarks.trim())
+            }
+          >
+            Start rework
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      <Modal
+        show={remarkOpen}
+        onHide={() => {
+          setRemarkOpen(false);
+          setRemarks('');
+        }}
+      >
+        <Modal.Header closeButton>
+          <Modal.Title>Work type remark</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form.Label>
+            Remark <span className="text-danger">*</span>
+          </Form.Label>
+          <Form.Control
+            as="textarea"
+            rows={3}
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value)}
+            placeholder="Enter remark for this work type"
+          />
+        </Modal.Body>
+        <Modal.Footer>
+          <Button
+            variant="outline-secondary"
+            disabled={savingRemark}
+            onClick={() => {
+              setRemarkOpen(false);
+              setRemarks('');
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            disabled={savingRemark || !remarks.trim()}
+            onClick={saveRemark}
+          >
+            {savingRemark ? 'Saving…' : 'Save remark'}
           </Button>
         </Modal.Footer>
       </Modal>

@@ -13,11 +13,13 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { fetchJob } from '@/lib/api/jobs';
 import { fetchJobWorkTasks } from '@/lib/api/tasks';
-import { uploadJobAttachment } from '@/lib/api/attachments';
+import {
+  downloadJobAttachment,
+  uploadJobAttachment,
+} from '@/lib/api/attachments';
 import { deleteStockMovement, fetchJobStock } from '@/lib/api/stock';
-import type { Job, JobStock, JobWorkTask, StockMovement } from '@/types';
+import type { Job, JobAttachment, JobStock, JobWorkTask, StockMovement } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
-import { JobTypesDetailCard } from '@/components/jobs/JobTypesDetailCard';
 import { formatCustomerLabel } from '@/lib/formatCustomer';
 import { format } from 'date-fns';
 
@@ -37,6 +39,8 @@ function JobDetailContent() {
   const [stock, setStock] = useState<JobStock | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloadingAll, setDownloadingAll] = useState(false);
   const [deleting, setDeleting] = useState<StockMovement | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
@@ -73,6 +77,36 @@ function JobDetailContent() {
       toast.error(getApiErrorMessage(e));
     } finally {
       setUploading(false);
+    }
+  };
+
+  const onDownload = async (attachment: JobAttachment) => {
+    setDownloadingId(attachment.id);
+    try {
+      await downloadJobAttachment(jobId, attachment.id, attachment.fileName);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const onDownloadAll = async (attachments: JobAttachment[]) => {
+    if (!attachments.length) return;
+    setDownloadingAll(true);
+    try {
+      for (const attachment of attachments) {
+        await downloadJobAttachment(jobId, attachment.id, attachment.fileName);
+      }
+      toast.success(
+        attachments.length === 1
+          ? 'Attachment downloaded'
+          : `${attachments.length} attachments downloaded`,
+      );
+    } catch (e) {
+      toast.error(getApiErrorMessage(e));
+    } finally {
+      setDownloadingAll(false);
     }
   };
 
@@ -135,8 +169,6 @@ function JobDetailContent() {
         </ColCard>
       </div>
 
-      <JobTypesDetailCard job={job} />
-
       <Card className="border-0 shadow-sm mb-4">
         <Card.Header className="bg-white fw-semibold">Work tasks</Card.Header>
         <Table responsive className="mb-0 align-middle">
@@ -146,6 +178,8 @@ function JobDetailContent() {
               <th>Work type</th>
               <th>Overall status</th>
               <th>Employee work status</th>
+              <th>Remark</th>
+              <th>Rework remark</th>
             </tr>
           </thead>
           <tbody>
@@ -158,6 +192,12 @@ function JobDetailContent() {
                 </td>
                 <td>
                   <AssigneeStatusList task={t} />
+                </td>
+                <td className="small">
+                  {t.remarks?.trim() ? t.remarks : '—'}
+                </td>
+                <td className="small">
+                  {t.reworkRemarks?.trim() ? t.reworkRemarks : '—'}
                 </td>
               </tr>
             ))}
@@ -274,7 +314,27 @@ function JobDetailContent() {
       </Card>
 
       <Card className="border-0 shadow-sm">
-        <Card.Header className="bg-white fw-semibold">Attachments</Card.Header>
+        <Card.Header className="bg-white fw-semibold d-flex justify-content-between align-items-center">
+          <span>
+            Attachments
+            {job.attachmentSummary?.count
+              ? ` (${job.attachmentSummary.count})`
+              : ''}
+          </span>
+          {job.attachmentSummary?.attachments?.length ? (
+            <Button
+              size="sm"
+              variant="outline-primary"
+              disabled={downloadingAll || downloadingId !== null}
+              onClick={() =>
+                onDownloadAll(job.attachmentSummary?.attachments ?? [])
+              }
+            >
+              <i className="bi bi-download me-1" />
+              {downloadingAll ? 'Downloading…' : 'Download all'}
+            </Button>
+          ) : null}
+        </Card.Header>
         <Card.Body>
           <Form.Control
             type="file"
@@ -282,11 +342,25 @@ function JobDetailContent() {
             onChange={(e) => onFile(e.target.files?.[0])}
           />
           {job.attachmentSummary?.attachments?.length ? (
-            <ul className="small mt-3 mb-0">
+            <div className="mt-3 d-flex flex-column gap-2">
               {job.attachmentSummary.attachments.map((a) => (
-                <li key={a.id}>{a.fileName}</li>
+                <div
+                  key={a.id}
+                  className="d-flex justify-content-between align-items-center gap-2 border rounded px-3 py-2"
+                >
+                  <div className="small text-break">{a.fileName}</div>
+                  <Button
+                    size="sm"
+                    variant="outline-secondary"
+                    disabled={downloadingAll || downloadingId === a.id}
+                    onClick={() => onDownload(a)}
+                  >
+                    <i className="bi bi-download me-1" />
+                    {downloadingId === a.id ? 'Downloading…' : 'Download'}
+                  </Button>
+                </div>
               ))}
-            </ul>
+            </div>
           ) : (
             <p className="text-muted small mb-0 mt-2">No attachments yet.</p>
           )}

@@ -6,7 +6,6 @@ import { Button, Form } from 'react-bootstrap';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { formatJobTypeNames } from '@/components/jobs/JobTypesDetailCard';
 import { fetchTaskManagerMyWork } from '@/lib/api/taskManagerWork';
 import { groupTasksByJob, type TaskManagerJobRow } from '@/lib/taskManagerJobs';
 import type { JobWorkTask } from '@/types';
@@ -36,7 +35,10 @@ export default function TaskManagerMyWorkPage() {
     load();
   }, [load]);
 
-  const jobs = useMemo(() => groupTasksByJob(tasks), [tasks]);
+  const jobs = useMemo(
+    () => groupTasksByJob(tasks).filter((job) => job.openCount > 0),
+    [tasks],
+  );
 
   return (
     <>
@@ -61,7 +63,7 @@ export default function TaskManagerMyWorkPage() {
             }
           >
             <option value="">All statuses</option>
-            {['PENDING', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED'].map((s) => (
+            {['PENDING', 'IN_PROGRESS', 'ON_HOLD'].map((s) => (
               <option key={s} value={s}>
                 {s.replace(/_/g, ' ')}
               </option>
@@ -92,11 +94,6 @@ export default function TaskManagerMyWorkPage() {
               key: 'title',
               header: 'Title',
               render: (r) => r.job?.title ?? '—',
-            },
-            {
-              key: 'jobType',
-              header: 'Job Type',
-              render: (r) => formatJobTypeNames(r.job),
             },
             {
               key: 'customer',

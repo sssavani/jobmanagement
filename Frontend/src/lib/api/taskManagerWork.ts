@@ -24,3 +24,14 @@ export async function updateTaskManagerMyWorkStatus(
   );
   return data;
 }
+
+export async function updateTaskManagerMyWorkRemarks(
+  id: number,
+  remarks: string,
+) {
+  const { data } = await api.patch<JobWorkTask>(
+    `/task-manager/my-work/${id}/remarks`,
+    { remarks },
+  );
+  return data;
+}

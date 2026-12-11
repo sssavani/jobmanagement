@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { WorkTaskAttachments } from '@/components/ui/WorkTaskAttachments';
 import { fetchJob } from '@/lib/api/jobs';
 import { assignWorkTaskTaskManagers, fetchJobWorkTasks } from '@/lib/api/tasks';
 import { fetchTaskManagers } from '@/lib/api/taskManagers';
@@ -188,7 +189,7 @@ function JobAssignmentContent() {
         </Card>
       ) : (
         <>
-          <div className="d-flex flex-column gap-3">
+          <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-3">
             {tasks.map((task, index) => {
               const slots = selection[task.id] ?? [0];
               const savedIds = getTaskAssigneeIds(task);
@@ -198,9 +199,9 @@ function JobAssignmentContent() {
                 !slots.some((id) => !id);
 
               return (
-                <Card key={task.id} className="border-0 shadow-sm">
-                  <Card.Body>
-                    <div className="d-flex flex-column gap-3">
+                <div className="col" key={task.id}>
+                  <Card className="border-0 shadow-sm h-100">
+                    <Card.Body className="d-flex flex-column gap-3">
                       <div>
                         <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
                           <span className="text-muted small">#{index + 1}</span>
@@ -218,17 +219,23 @@ function JobAssignmentContent() {
                             ? ` · ${savedIds.length} assigned`
                             : ' · Not assigned'}
                         </div>
+                        {task.remarks?.trim() ? (
+                          <div className="small mt-2">
+                            <span className="text-muted">Remark:</span>{' '}
+                            {task.remarks}
+                          </div>
+                        ) : null}
                       </div>
 
                       <div className="d-flex flex-column gap-3">
                         {slots.map((slotValue, slotIndex) => (
                           <div key={`${task.id}-${slotIndex}`}>
-                            <div className="d-flex align-items-center justify-content-between">
-                              <Form.Label className="mb-0">
+                            <div className="d-flex align-items-center justify-content-between gap-1">
+                              <Form.Label className="mb-0 small">
                                 Task Manager
                                 {slots.length > 1 ? ` ${slotIndex + 1}` : ''}
                               </Form.Label>
-                              <div className="d-flex gap-2">
+                              <div className="d-flex gap-1">
                                 {slotIndex === slots.length - 1 ? (
                                   <Button
                                     type="button"
@@ -236,9 +243,9 @@ function JobAssignmentContent() {
                                     variant="outline-primary"
                                     disabled={saving || !canAddMore}
                                     onClick={() => addSlot(task.id)}
+                                    title="Add more"
                                   >
-                                    <i className="bi bi-plus-lg me-1" />
-                                    Add more
+                                    <i className="bi bi-plus-lg" />
                                   </Button>
                                 ) : null}
                                 {slots.length > 1 ? (
@@ -258,7 +265,7 @@ function JobAssignmentContent() {
                               </div>
                             </div>
                             <Form.Select
-                              className="mt-2"
+                              className="mt-2 form-select-sm"
                               value={slotValue || 0}
                               disabled={saving}
                               onChange={(e) =>
@@ -289,9 +296,18 @@ function JobAssignmentContent() {
                           </div>
                         ))}
                       </div>
-                    </div>
-                  </Card.Body>
-                </Card>
+
+                      {task.jobWorkType?.attachmentEnabled ? (
+                        <WorkTaskAttachments
+                          jobId={jobId}
+                          taskId={task.id}
+                          canUpload
+                          compact
+                        />
+                      ) : null}
+                    </Card.Body>
+                  </Card>
+                </div>
               );
             })}
           </div>

@@ -27,7 +27,6 @@ const JOB_STATUSES = [
   JobStatus.PENDING,
   JobStatus.IN_PROGRESS,
   JobStatus.ON_HOLD,
-  JobStatus.COMPLETED,
   JobStatus.CANCELLED,
 ];
 
@@ -53,8 +52,11 @@ export default function AssignmentsPage() {
         search: search || undefined,
         status: status || undefined,
       });
+      const openJobs = jobsRes.data.filter(
+        (job) => job.status !== JobStatus.COMPLETED,
+      );
       const mapped: JobAssignmentRow[] = await Promise.all(
-        jobsRes.data.map(async (job) => {
+        openJobs.map(async (job) => {
           const tasks = await fetchJobWorkTasks(job.id);
           const assignedCount = tasks.filter((t) => {
             if (t.assignedTaskManagerIds?.length) return true;

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { formatJobTypeNames } from '@/components/jobs/JobTypesDetailCard';
 import { fetchTaskManagerMyWork } from '@/lib/api/taskManagerWork';
 import { groupTasksByJob, type TaskManagerJobRow } from '@/lib/taskManagerJobs';
 import type { JobWorkTask } from '@/types';
@@ -55,11 +54,6 @@ export default function TaskManagerCompletedPage() {
               key: 'title',
               header: 'Title',
               render: (r) => r.job?.title ?? '—',
-            },
-            {
-              key: 'jobType',
-              header: 'Job Type',
-              render: (r) => formatJobTypeNames(r.job),
             },
             {
               key: 'customer',

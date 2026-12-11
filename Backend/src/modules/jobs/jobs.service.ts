@@ -24,16 +24,9 @@ import { JobWorkTask } from '../job-work-tasks/entities/job-work-task.entity.js'
 import { JobWorkAssignment } from '../job-work-tasks/entities/job-work-assignment.entity.js';
 import { JobAttachment } from '../job-attachments/entities/job-attachment.entity.js';
 import { JobComment } from '../job-comments/entities/job-comment.entity.js';
-import { JobType } from '../job-types/entities/job-type.entity.js';
-import { JobTypeOption } from '../job-types/entities/job-type-option.entity.js';
 import type { AuthUserPayload } from '../auth/interfaces/auth-user.interface.js';
 import { Job } from './entities/job.entity.js';
-import { JobOptionValue } from './entities/job-option-value.entity.js';
-import { JobTypeLink } from './entities/job-type-link.entity.js';
-import {
-  CreateJobDto,
-  JobTypeEntryInputDto,
-} from './dto/create-job.dto.js';
+import { CreateJobDto } from './dto/create-job.dto.js';
 import { UpdateJobDto } from './dto/update-job.dto.js';
 import { JobQueryDto } from './dto/job-query.dto.js';
 
@@ -41,20 +34,12 @@ import { JobQueryDto } from './dto/job-query.dto.js';
 export class JobsService {
   constructor(
     @InjectRepository(Job) private readonly jobRepo: Repository<Job>,
-    @InjectRepository(JobOptionValue)
-    private readonly optionValueRepo: Repository<JobOptionValue>,
-    @InjectRepository(JobTypeLink)
-    private readonly jobTypeLinkRepo: Repository<JobTypeLink>,
     @InjectRepository(JobWorkTask)
     private readonly taskRepo: Repository<JobWorkTask>,
     @InjectRepository(JobWorkAssignment)
     private readonly assignmentRepo: Repository<JobWorkAssignment>,
     @InjectRepository(JobWorkType)
     private readonly workTypeRepo: Repository<JobWorkType>,
-    @InjectRepository(JobType)
-    private readonly jobTypeRepo: Repository<JobType>,
-    @InjectRepository(JobTypeOption)
-    private readonly jobTypeOptionRepo: Repository<JobTypeOption>,
     @InjectRepository(Customer)
     private readonly customerRepo: Repository<Customer>,
     @InjectRepository(JobAttachment)
@@ -123,113 +108,28 @@ export class JobsService {
       where: { id },
       relations: {
         customer: true,
-        jobType: { options: true },
-        jobTypeLinks: { jobType: { options: true } },
-        optionValues: true,
         workTasks: { jobWorkType: true },
         attachments: true,
       },
     });
     if (!job) throw new NotFoundException('Job not found');
     const progress = calculateJobProgress(job.workTasks ?? []);
+    const attachments = [...(job.attachments ?? [])]
+      .filter((a) => a.jobWorkTaskId == null)
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() ||
+          b.id - a.id,
+      );
     const attachmentSummary = {
-      count: job.attachments?.length ?? 0,
-      attachments: (job.attachments ?? []).slice(0, 5),
+      count: attachments.length,
+      attachments,
     };
-    const optionValues = [...(job.optionValues ?? [])].sort(
-      (a, b) => a.sequence - b.sequence || a.id - b.id,
-    );
-    const links = [...(job.jobTypeLinks ?? [])].sort(
-      (a, b) => a.sequence - b.sequence || a.id - b.id,
-    );
-    const jobTypes = links.map((link, index) => {
-      const typeOptions = [...(link.jobType?.options ?? [])].sort(
-        (a, b) => a.sequence - b.sequence || a.id - b.id,
-      );
-      const values = optionValues.filter((v) =>
-        v.jobTypeLinkId != null
-          ? v.jobTypeLinkId === link.id
-          : v.jobTypeId === link.jobTypeId &&
-            // legacy fallback: assign by sequence order when link id missing
-            Math.floor(v.sequence / 1000) === index,
-      );
-      return {
-        linkId: link.id,
-        id: link.jobTypeId,
-        name: link.jobType?.name ?? '',
-        sequence: link.sequence,
-        options: typeOptions,
-        optionValues: values,
-      };
-    });
     return {
       ...job,
-      optionValues,
-      jobTypeLinks: links,
-      jobTypes,
       progress,
       attachmentSummary,
     };
-  }
-
-  private async buildOptionValuesForTypes(
-    jobId: number,
-    entries: JobTypeEntryInputDto[],
-    links: { id: number; jobTypeId: number; sequence: number }[],
-  ) {
-    const built: JobOptionValue[] = [];
-    for (const [index, entry] of entries.entries()) {
-      const link = links[index];
-      const options = await this.jobTypeOptionRepo.find({
-        where: { jobTypeId: entry.jobTypeId },
-        order: { sequence: 'ASC', id: 'ASC' },
-      });
-      const valueMap = new Map(
-        (entry.optionValues ?? []).map((item) => [
-          Number(item.optionId),
-          item.value ?? '',
-        ]),
-      );
-      for (const option of options) {
-        built.push(
-          this.optionValueRepo.create({
-            jobId,
-            jobTypeLinkId: link?.id ?? null,
-            jobTypeId: entry.jobTypeId,
-            jobTypeOptionId: option.id,
-            label: option.label,
-            value: String(valueMap.get(option.id) ?? ''),
-            sequence: index * 1000 + option.sequence,
-          }),
-        );
-      }
-    }
-    return built;
-  }
-
-  private async assertJobTypeEntries(entries: JobTypeEntryInputDto[]) {
-    if (!entries?.length) {
-      throw new BadRequestException('Job type is required');
-    }
-    const jobTypeIds = entries.map((entry) => Number(entry.jobTypeId));
-    for (const jobTypeId of jobTypeIds) {
-      if (!Number.isInteger(jobTypeId) || jobTypeId <= 0) {
-        throw new BadRequestException('Job type is required');
-      }
-    }
-    const uniqueIds = new Set(jobTypeIds);
-    if (uniqueIds.size !== jobTypeIds.length) {
-      throw new BadRequestException(
-        'Each job type can only be used once per job',
-      );
-    }
-    const found = await this.jobTypeRepo.find({
-      where: { id: In([...uniqueIds]) },
-    });
-    if (found.length !== uniqueIds.size) {
-      throw new BadRequestException('Job type is invalid');
-    }
-    return jobTypeIds;
   }
 
   private async assertUniqueTitle(title: string, excludeId?: number) {
@@ -258,7 +158,6 @@ export class JobsService {
     if (!customer) throw new NotFoundException('Customer not found');
 
     const title = await this.assertUniqueTitle(dto.title);
-    const jobTypeIds = await this.assertJobTypeEntries(dto.jobTypes);
 
     const workTypes = await this.workTypeRepo.find({
       where: { id: In(dto.workTypeIds), isActive: true },
@@ -273,7 +172,6 @@ export class JobsService {
       this.jobRepo.create({
         jobNumber,
         customerId: dto.customerId,
-        jobTypeId: jobTypeIds[0] ?? null,
         title,
         description: dto.description,
         quantity: dto.quantity ?? 1,
@@ -287,24 +185,6 @@ export class JobsService {
           user.userType === AuthUserType.ADMIN ? user.sub : null,
       }),
     );
-
-    const savedLinks = await this.jobTypeLinkRepo.save(
-      dto.jobTypes.map((entry, index) =>
-        this.jobTypeLinkRepo.create({
-          jobId: job.id,
-          jobTypeId: entry.jobTypeId,
-          sequence: index + 1,
-        }),
-      ),
-    );
-    const optionValues = await this.buildOptionValuesForTypes(
-      job.id,
-      dto.jobTypes,
-      savedLinks,
-    );
-    if (optionValues.length) {
-      await this.optionValueRepo.save(optionValues);
-    }
 
     const typeMap = new Map(workTypes.map((w) => [w.id, w]));
     const tasks = dto.workTypeIds.map((typeId) => {
@@ -324,7 +204,6 @@ export class JobsService {
     if (!job) throw new NotFoundException('Job not found');
 
     const {
-      jobTypes,
       workTypeIds: _workTypeIds,
       customerId: _customerId,
       ...rest
@@ -337,42 +216,6 @@ export class JobsService {
 
     if (rest.title !== undefined) {
       job.title = await this.assertUniqueTitle(rest.title, id);
-    }
-
-    if (jobTypes !== undefined) {
-      const jobTypeIds = await this.assertJobTypeEntries(jobTypes);
-      job.jobTypeId = jobTypeIds[0] ?? null;
-
-      const existingLinks = await this.jobTypeLinkRepo.find({
-        where: { jobId: id },
-      });
-      if (existingLinks.length) {
-        await this.jobTypeLinkRepo.softRemove(existingLinks);
-      }
-      const savedLinks = await this.jobTypeLinkRepo.save(
-        jobTypes.map((entry, index) =>
-          this.jobTypeLinkRepo.create({
-            jobId: id,
-            jobTypeId: entry.jobTypeId,
-            sequence: index + 1,
-          }),
-        ),
-      );
-
-      const existingValues = await this.optionValueRepo.find({
-        where: { jobId: id },
-      });
-      if (existingValues.length) {
-        await this.optionValueRepo.softRemove(existingValues);
-      }
-      const built = await this.buildOptionValuesForTypes(
-        id,
-        jobTypes,
-        savedLinks,
-      );
-      if (built.length) {
-        await this.optionValueRepo.save(built);
-      }
     }
 
     await this.jobRepo.save(job);
@@ -403,18 +246,6 @@ export class JobsService {
     const comments = await this.commentRepo.find({ where: { jobId: id } });
     if (comments.length) {
       await this.commentRepo.softRemove(comments);
-    }
-
-    const optionValues = await this.optionValueRepo.find({
-      where: { jobId: id },
-    });
-    if (optionValues.length) {
-      await this.optionValueRepo.softRemove(optionValues);
-    }
-
-    const links = await this.jobTypeLinkRepo.find({ where: { jobId: id } });
-    if (links.length) {
-      await this.jobTypeLinkRepo.softRemove(links);
     }
 
     // Free unique title so a new job can reuse it after soft-delete.
@@ -469,6 +300,7 @@ export class JobsService {
         startedAt: task.startedAt,
         completedAt: task.completedAt,
         remarks: task.remarks,
+        reworkRemarks: task.reworkRemarks,
         jobWorkType: task.jobWorkType
           ? {
               id: task.jobWorkType.id,
@@ -509,11 +341,31 @@ export class JobsService {
       count: tasks.filter((t) => t.status === status).length,
     }));
 
+    const remarkedTasks = await this.taskRepo
+      .createQueryBuilder('t')
+      .innerJoinAndSelect('t.job', 'job')
+      .leftJoinAndSelect('t.jobWorkType', 'jobWorkType')
+      .where('job.customer_id = :customerId', { customerId })
+      .andWhere('t.remarks IS NOT NULL')
+      .andWhere("TRIM(t.remarks) <> ''")
+      .orderBy('t.updatedAt', 'DESC')
+      .getMany();
+
+    const workTypeRemarks = remarkedTasks.map((task) => ({
+      taskId: task.id,
+      jobId: task.jobId,
+      jobNumber: task.job?.jobNumber ?? '',
+      jobTitle: task.job?.title ?? '',
+      workType: task.jobWorkType?.name ?? '—',
+      remark: task.remarks?.trim() ?? '',
+    }));
+
     return {
       totalJobs: jobs.length,
       jobsByStatus,
       totalWorkTasks: tasks.length,
       workByStatus,
+      workTypeRemarks,
     };
   }
 }
