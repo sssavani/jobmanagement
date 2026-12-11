@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Sign in · Featherfold',
+  title: 'Sign in · FeatherFold',
   description:
-    'Featherfold — craft and packaging production workspace for jobs, stock, and shop-floor teams.',
+    'FeatherFold — craft and packaging production workspace for jobs, stock, and shop-floor teams.',
 };
 
 export default function LoginLayout({

@@ -12,9 +12,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Featherfold',
+  title: 'FeatherFold',
   description:
-    'Featherfold — craft and packaging production job management portal',
+    'FeatherFold — craft and packaging production job management portal',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

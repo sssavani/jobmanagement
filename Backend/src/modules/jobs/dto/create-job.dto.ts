@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
@@ -9,13 +10,48 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  ValidateNested,
 } from 'class-validator';
 import { JobPriority } from '../../../common/enums/index.js';
 
+export class JobOptionValueInputDto {
+  @ApiProperty()
+  @Type(() => Number)
+  @IsInt()
+  optionId: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  value?: string;
+}
+
+export class JobTypeEntryInputDto {
+  @ApiProperty()
+  @Type(() => Number)
+  @IsInt()
+  jobTypeId: number;
+
+  @ApiPropertyOptional({ type: [JobOptionValueInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => JobOptionValueInputDto)
+  optionValues?: JobOptionValueInputDto[];
+}
+
 export class CreateJobDto {
   @ApiProperty()
+  @Type(() => Number)
   @IsInt()
   customerId: number;
+
+  @ApiProperty({ type: [JobTypeEntryInputDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => JobTypeEntryInputDto)
+  jobTypes: JobTypeEntryInputDto[];
 
   @ApiProperty()
   @IsString()
@@ -42,19 +78,25 @@ export class CreateJobDto {
   @IsEnum(JobPriority)
   priority?: JobPriority;
 
-  @ApiPropertyOptional()
-  @IsOptional()
+  @ApiProperty({ example: '2026-12-11T16:30:00' })
   @IsDateString()
-  startDate?: string;
+  @IsNotEmpty()
+  createdAt: string;
 
-  @ApiPropertyOptional()
-  @IsOptional()
+  @ApiProperty()
   @IsDateString()
-  dueDate?: string;
+  @IsNotEmpty()
+  startDate: string;
+
+  @ApiProperty()
+  @IsDateString()
+  @IsNotEmpty()
+  dueDate: string;
 
   @ApiProperty({ type: [Number] })
   @IsArray()
   @ArrayMinSize(1)
+  @Type(() => Number)
   @IsInt({ each: true })
   workTypeIds: number[];
 }

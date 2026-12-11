@@ -10,24 +10,15 @@ import {
 import { UserStatus } from '../../../common/enums/index.js';
 
 export class CreateCustomerDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  customerName?: string;
+
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
-  customerName: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  companyName?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  contactPerson?: string;
-
-  @ApiProperty()
-  @IsString()
-  mobile: string;
+  companyName: string;
 
   @ApiPropertyOptional()
   @IsOptional()

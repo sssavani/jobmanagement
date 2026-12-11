@@ -1,16 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsEmail,
+  IsDateString,
   IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
   Min,
-  MinLength,
 } from 'class-validator';
-import { SalaryType, UserStatus } from '../../../common/enums/index.js';
+import { Gender, SalaryType, UserStatus } from '../../../common/enums/index.js';
 
 export class CreateEmployeeDto {
   @ApiProperty()
@@ -19,31 +18,17 @@ export class CreateEmployeeDto {
   name: string;
 
   @ApiProperty()
-  @IsEmail()
-  email: string;
-
-  @ApiProperty()
   @IsString()
   mobile: string;
 
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  department?: string;
+  @ApiProperty({ enum: Gender, default: Gender.MALE })
+  @IsEnum(Gender)
+  gender: Gender;
 
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  designation?: string;
-
-  @ApiProperty()
-  @IsString()
-  username: string;
-
-  @ApiProperty()
-  @IsString()
-  @MinLength(8)
-  password: string;
+  @ApiProperty({ example: '2026-12-11' })
+  @IsDateString()
+  @IsNotEmpty()
+  joiningDate: string;
 
   @ApiPropertyOptional({ enum: UserStatus })
   @IsOptional()

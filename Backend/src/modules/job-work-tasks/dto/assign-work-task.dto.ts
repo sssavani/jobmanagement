@@ -6,7 +6,7 @@ export class AssignWorkTaskDto {
   @ApiProperty()
   @Type(() => Number)
   @IsInt()
-  employeeId: number;
+  taskManagerId: number;
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 type NavChild = { href: string; label: string };
 type NavItem = {
@@ -19,15 +20,6 @@ const NAV: NavItem[] = [
     href: '/employee/salary',
     label: 'Salary',
     icon: 'bi-cash-stack',
-  },
-  {
-    label: 'Finance',
-    icon: 'bi-wallet2',
-    children: [
-      { href: '/employee/finance/balance', label: 'On Hand' },
-      { href: '/employee/expenses', label: 'Expenses' },
-      { href: '/employee/finance/returns', label: 'Cash Return' },
-    ],
   },
   {
     label: 'Stock',
@@ -62,7 +54,7 @@ function EmployeeSidebarFrame({
     <aside className={`portal-sidebar ${className}`}>
       <div className="sidebar-brand">
         <i className="bi bi-gear-wide-connected me-2 text-accent" />
-        Featherfold
+        <BrandMark />
         <div className="small fw-normal opacity-75 mt-1">Employee Portal</div>
       </div>
       {children}

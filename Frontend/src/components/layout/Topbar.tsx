@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Button } from 'react-bootstrap';
 import { useAuth } from '@/contexts/AuthContext';
 import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
@@ -8,7 +9,7 @@ export function Topbar({
   portalTitle,
   onMenuToggle,
 }: {
-  portalTitle: string;
+  portalTitle: ReactNode;
   onMenuToggle?: () => void;
 }) {
   const { user, logout } = useAuth();

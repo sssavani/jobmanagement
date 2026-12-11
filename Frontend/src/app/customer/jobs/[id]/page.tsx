@@ -10,8 +10,9 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { JobProgressBar } from '@/components/ui/ProgressBar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { fetchCustomerJob } from '@/lib/api/customerPortal';
-import type { Job } from '@/types';
+import type { Job, JobWorkTask } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
+import { format } from 'date-fns';
 
 export default function CustomerJobDetailPage() {
   return (
@@ -19,6 +20,24 @@ export default function CustomerJobDetailPage() {
       <CustomerJobDetailContent />
     </Suspense>
   );
+}
+
+function formatAssignedTo(task: JobWorkTask): string {
+  if (task.assignedTaskManagers?.length) {
+    return task.assignedTaskManagers.map((tm) => tm.name).join(', ');
+  }
+  if (task.assignees?.length) {
+    return task.assignees
+      .map(
+        (a) =>
+          a.taskManager?.name ??
+          (a.taskManagerId != null ? `Task manager #${a.taskManagerId}` : null),
+      )
+      .filter(Boolean)
+      .join(', ');
+  }
+  if (task.assignedTaskManager?.name) return task.assignedTaskManager.name;
+  return 'Unassigned';
 }
 
 function CustomerJobDetailContent() {
@@ -62,7 +81,7 @@ function CustomerJobDetailContent() {
       />
 
       <Row className="g-3 mb-4">
-        <Col md={4}>
+        <Col md={4} lg>
           <Card className="border-0 shadow-sm h-100">
             <Card.Body>
               <div className="text-muted small mb-1">Progress</div>
@@ -70,7 +89,7 @@ function CustomerJobDetailContent() {
             </Card.Body>
           </Card>
         </Col>
-        <Col md={4}>
+        <Col md={4} lg>
           <Card className="border-0 shadow-sm h-100">
             <Card.Body>
               <div className="text-muted small mb-1">Priority</div>
@@ -78,34 +97,40 @@ function CustomerJobDetailContent() {
             </Card.Body>
           </Card>
         </Col>
-        <Col md={4}>
+        <Col md={4} lg>
+          <Card className="border-0 shadow-sm h-100">
+            <Card.Body>
+              <div className="text-muted small mb-1">Created</div>
+              <div className="fw-semibold">
+                {job.createdAt
+                  ? format(new Date(job.createdAt), 'dd MMM yyyy HH:mm')
+                  : '—'}
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col md={4} lg>
           <Card className="border-0 shadow-sm h-100">
             <Card.Body>
               <div className="text-muted small mb-1">Due date</div>
-              <div className="fw-semibold">{job.dueDate ?? '—'}</div>
+              <div className="fw-semibold">
+                {job.dueDate
+                  ? format(new Date(job.dueDate), 'dd MMM yyyy')
+                  : '—'}
+              </div>
             </Card.Body>
           </Card>
         </Col>
       </Row>
 
-      {(job.description || job.specifications) && (
+      {job.description ? (
         <Card className="border-0 shadow-sm mb-4">
           <Card.Body>
-            {job.description ? (
-              <div className="mb-2">
-                <div className="text-muted small">Description</div>
-                <div>{job.description}</div>
-              </div>
-            ) : null}
-            {job.specifications ? (
-              <div>
-                <div className="text-muted small">Specifications</div>
-                <div>{job.specifications}</div>
-              </div>
-            ) : null}
+            <div className="text-muted small">Description</div>
+            <div>{job.description}</div>
           </Card.Body>
         </Card>
-      )}
+      ) : null}
 
       <Card className="border-0 shadow-sm">
         <Card.Header className="bg-white fw-semibold">Work status</Card.Header>
@@ -134,7 +159,7 @@ function CustomerJobDetailContent() {
                   <td>
                     <StatusBadge status={t.status} />
                   </td>
-                  <td>{t.assignedEmployee?.name ?? 'Unassigned'}</td>
+                  <td>{formatAssignedTo(t)}</td>
                   <td>
                     {t.completedAt
                       ? new Date(t.completedAt).toLocaleString()

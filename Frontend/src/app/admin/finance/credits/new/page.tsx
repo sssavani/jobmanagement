@@ -67,9 +67,9 @@ export default function NewCashCreditPage() {
       />
       <Card className="border-0 shadow-sm">
         <Card.Body>
-          <Form onSubmit={submit}>
-            <div className="row g-3">
-              <div className="col-md-6">
+          <Form autoComplete="off" onSubmit={submit}>
+            <div className="d-flex flex-column gap-3">
+              <div>
                 <Form.Label>Employee</Form.Label>
                 <Form.Select
                   required
@@ -86,7 +86,7 @@ export default function NewCashCreditPage() {
                   ))}
                 </Form.Select>
               </div>
-              <div className="col-md-6">
+              <div>
                 <Form.Label>Amount</Form.Label>
                 <Form.Control
                   type="number"
@@ -97,7 +97,7 @@ export default function NewCashCreditPage() {
                   onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
                 />
               </div>
-              <div className="col-md-6">
+              <div>
                 <Form.Label>Date</Form.Label>
                 <Form.Control
                   type="date"
@@ -108,7 +108,7 @@ export default function NewCashCreditPage() {
                   }
                 />
               </div>
-              <div className="col-md-6">
+              <div>
                 <Form.Label>Notes</Form.Label>
                 <Form.Control
                   as="textarea"

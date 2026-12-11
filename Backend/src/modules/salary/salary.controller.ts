@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../common/enums/index.js';
 import type { AuthUserPayload } from '../auth/interfaces/auth-user.interface.js';
@@ -25,17 +26,22 @@ import { SalaryService } from './salary.service.js';
 
 @ApiTags('salary')
 @ApiBearerAuth()
-@Roles(UserRole.SUPER_ADMIN)
+@Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
 @Controller('salary')
 export class SalaryController {
   constructor(private readonly service: SalaryService) {}
 
   @Get('attendance/employees')
+  @RequirePermission('salary.attendance.view')
   listAttendanceEmployees() {
     return this.service.listEmployeesForAttendance();
   }
 
   @Post('attendance/bulk')
+  @RequirePermission(
+    'salary.attendance.mark_present',
+    'salary.attendance.mark_absent',
+  )
   bulkAttendance(
     @Body() dto: BulkAttendanceDto,
     @CurrentUser() user: AuthUserPayload,
@@ -44,34 +50,40 @@ export class SalaryController {
   }
 
   @Post('attendance/ensure-day')
+  @RequirePermission('salary.attendance.view')
   ensureDay(
     @Body() dto: EnsureDayAttendanceDto,
     @CurrentUser() user: AuthUserPayload,
   ) {
-    return this.service.ensureDayAbsent(dto, user);
+    return this.service.ensureDayAttendance(dto, user);
   }
 
   @Get('attendance')
+  @RequirePermission('salary.attendance.view')
   listAttendance(@Query() query: AttendanceQueryDto) {
     return this.service.findAttendance(query);
   }
 
   @Delete('attendance/:id')
+  @RequirePermission('salary.attendance.mark_absent', 'salary.attendance.mark_present')
   removeAttendance(@Param('id', ParseIntPipe) id: number) {
     return this.service.removeAttendance(id);
   }
 
   @Get('monthly-report')
+  @RequirePermission('salary.monthly_report.view')
   monthlyReport(@Query() query: MonthlySalaryReportQueryDto) {
     return this.service.monthlyReport(query);
   }
 
   @Get('payments')
+  @RequirePermission('salary.payments.view')
   listPayments(@Query() query: SalaryPaymentQueryDto) {
     return this.service.findPayments(query);
   }
 
   @Post('payments')
+  @RequirePermission('salary.payments.add')
   createPayment(
     @Body() dto: CreateSalaryPaymentDto,
     @CurrentUser() user: AuthUserPayload,
@@ -80,16 +92,19 @@ export class SalaryController {
   }
 
   @Delete('payments/:id')
+  @RequirePermission('salary.payments.delete')
   removePayment(@Param('id', ParseIntPipe) id: number) {
     return this.service.removePayment(id);
   }
 
   @Get('advances')
+  @RequirePermission('salary.advance.view')
   listAdvances(@Query() query: SalaryAdvanceQueryDto) {
     return this.service.findAdvances(query);
   }
 
   @Post('advances')
+  @RequirePermission('salary.advance.add')
   createAdvance(
     @Body() dto: CreateSalaryAdvanceDto,
     @CurrentUser() user: AuthUserPayload,
@@ -98,6 +113,7 @@ export class SalaryController {
   }
 
   @Delete('advances/:id')
+  @RequirePermission('salary.advance.delete')
   removeAdvance(@Param('id', ParseIntPipe) id: number) {
     return this.service.removeAdvance(id);
   }

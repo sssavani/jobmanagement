@@ -48,13 +48,17 @@ export class SalaryService {
     });
   }
 
-  /** Create ABSENT for every employee with no mark on the given date. */
-  async ensureDayAbsent(dto: EnsureDayAttendanceDto, user?: AuthUserPayload) {
+  /** Default: PRESENT Mon–Sat, ABSENT on Sunday, for employees with no mark. */
+  async ensureDayAttendance(
+    dto: EnsureDayAttendanceDto,
+    user?: AuthUserPayload,
+  ) {
     const employees = await this.employeeRepo.find({
       order: { id: 'ASC' },
     });
     const adminId =
       user?.userType === AuthUserType.ADMIN ? user.sub : null;
+    const defaultStatus = this.defaultAttendanceStatusForDate(dto.date);
     const created: Attendance[] = [];
 
     for (const emp of employees) {
@@ -69,7 +73,7 @@ export class SalaryService {
 
       if (row?.deletedAt) {
         row.deletedAt = null;
-        row.status = AttendanceStatus.ABSENT;
+        row.status = defaultStatus;
         row.remarks = row.remarks ?? null;
         row.markedByAdminId = adminId;
         created.push(await this.attendanceRepo.save(row));
@@ -81,7 +85,7 @@ export class SalaryService {
           this.attendanceRepo.create({
             employeeId: emp.id,
             date: dto.date,
-            status: AttendanceStatus.ABSENT,
+            status: defaultStatus,
             remarks: null,
             markedByAdminId: adminId,
           }),
@@ -94,6 +98,12 @@ export class SalaryService {
       createdCount: created.length,
       created,
     };
+  }
+
+  private defaultAttendanceStatusForDate(date: string): AttendanceStatus {
+    const [year, month, day] = date.split('-').map(Number);
+    const weekday = new Date(year, month - 1, day).getDay();
+    return weekday === 0 ? AttendanceStatus.ABSENT : AttendanceStatus.PRESENT;
   }
 
   private monthRange(year: number, month: number) {

@@ -3,16 +3,18 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AccessModule } from '../access/access.module.js';
 import { AdminUser } from '../admin-users/entities/admin-user.entity.js';
 import { Customer } from '../customers/entities/customer.entity.js';
-import { Employee } from '../employees/entities/employee.entity.js';
+import { TaskManager } from '../task-managers/entities/task-manager.entity.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([AdminUser, Employee, Customer]),
+    TypeOrmModule.forFeature([AdminUser, TaskManager, Customer]),
+    AccessModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],

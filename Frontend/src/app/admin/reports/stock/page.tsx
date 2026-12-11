@@ -56,7 +56,7 @@ export default function StockReportPage() {
         subtitle="On-hand balance with entry, use, and wastage totals"
       />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-3 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

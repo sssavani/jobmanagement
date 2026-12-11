@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AccessModule } from '../modules/access/access.module.js';
 import { AdminUser } from '../modules/admin-users/entities/admin-user.entity.js';
 import { ExpenseCategoryEntity } from '../modules/expense-categories/entities/expense-category.entity.js';
 import { JobWorkType } from '../modules/job-work-types/entities/job-work-type.entity.js';
@@ -14,6 +15,7 @@ import { DatabaseSeedService } from './database-seed.service.js';
       AdminUser,
       ExpenseCategoryEntity,
     ]),
+    AccessModule,
   ],
   providers: [DatabaseSeedService],
 })

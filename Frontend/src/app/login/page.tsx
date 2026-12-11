@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import { loginSchema, type LoginFormValues } from '@/lib/schemas/login';
 import { useAuth } from '@/contexts/AuthContext';
 import { getApiErrorMessage } from '@/lib/errors';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -44,14 +45,16 @@ export default function LoginPage() {
       <div className="login-stage">
         <section className="login-brand-panel">
           <p className="login-eyebrow">Craft &amp; packaging production</p>
-          <h1 className="login-brand">Featherfold</h1>
+          <h1 className="login-brand">
+            <BrandMark />
+          </h1>
         </section>
 
         <section className="login-form-panel" aria-label="Sign in">
           <div className="login-form-inner">
             <h2 className="login-form-title">Sign in</h2>
             <p className="login-form-copy">
-              Use your Featherfold username to open the production portal.
+              Use your FeatherFold username to open the portal.
             </p>
 
             {error ? <Alert variant="danger">{error}</Alert> : null}
@@ -61,9 +64,10 @@ export default function LoginPage() {
                 <Form.Label>Username</Form.Label>
                 <Form.Control
                   className="login-input"
-                  autoComplete="username"
                   isInvalid={!!errors.username}
                   {...register('username')}
+                  autoComplete="username"
+                  suppressHydrationWarning
                 />
                 <Form.Control.Feedback type="invalid">
                   {errors.username?.message}
@@ -74,9 +78,10 @@ export default function LoginPage() {
                 <Form.Control
                   className="login-input"
                   type="password"
-                  autoComplete="current-password"
                   isInvalid={!!errors.password}
                   {...register('password')}
+                  autoComplete="current-password"
+                  suppressHydrationWarning
                 />
                 <Form.Control.Feedback type="invalid">
                   {errors.password?.message}

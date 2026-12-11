@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { JobStatus, JobWorkTaskStatus } from '../../common/enums/index.js';
 import { Customer } from '../customers/entities/customer.entity.js';
 import { Employee } from '../employees/entities/employee.entity.js';
 import { Job } from '../jobs/entities/job.entity.js';
+import { JobWorkAssignment } from '../job-work-tasks/entities/job-work-assignment.entity.js';
 import { JobWorkTask } from '../job-work-tasks/entities/job-work-task.entity.js';
+import { TaskManager } from '../task-managers/entities/task-manager.entity.js';
 import { calculateJobProgress } from '../../common/utils/job-progress.util.js';
 import type { AuthUserPayload } from '../auth/interfaces/auth-user.interface.js';
 import { AuthUserType } from '../../common/enums/index.js';
@@ -20,6 +22,10 @@ export class DashboardService {
     private readonly customerRepo: Repository<Customer>,
     @InjectRepository(JobWorkTask)
     private readonly taskRepo: Repository<JobWorkTask>,
+    @InjectRepository(JobWorkAssignment)
+    private readonly assignmentRepo: Repository<JobWorkAssignment>,
+    @InjectRepository(TaskManager)
+    private readonly taskManagerRepo: Repository<TaskManager>,
   ) {}
 
   async adminStats() {
@@ -31,8 +37,15 @@ export class DashboardService {
       .groupBy('j.status')
       .getRawMany<{ status: JobStatus; count: string }>();
 
-    const totalEmployees = await this.employeeRepo.count();
+    const jobsByStatus = byStatus.map((r) => ({
+      status: r.status,
+      count: Number(r.count),
+    }));
+    const statusCount = (status: JobStatus) =>
+      jobsByStatus.find((s) => s.status === status)?.count ?? 0;
+
     const totalCustomers = await this.customerRepo.count();
+    const totalTaskManagers = await this.taskManagerRepo.count();
     const today = new Date().toISOString().slice(0, 10);
     const overdueJobs = await this.jobRepo
       .createQueryBuilder('j')
@@ -43,18 +56,24 @@ export class DashboardService {
       })
       .getCount();
 
-    const employeePending = await this.taskRepo
+    const workTypeByStatusRaw = await this.taskRepo
       .createQueryBuilder('t')
-      .select('t.assignedEmployeeId', 'employeeId')
-      .addSelect('COUNT(*)', 'pending')
-      .where('t.status IN (:...st)', {
-        st: [JobWorkTaskStatus.PENDING, JobWorkTaskStatus.IN_PROGRESS],
-      })
-      .andWhere('t.assignedEmployeeId IS NOT NULL')
-      .groupBy('t.assignedEmployeeId')
-      .getRawMany();
+      .select('t.status', 'status')
+      .addSelect('COUNT(*)', 'count')
+      .groupBy('t.status')
+      .getRawMany<{ status: JobWorkTaskStatus; count: string }>();
 
-    const jobs = await this.jobRepo.find({ take: 20, order: { id: 'DESC' } });
+    const workTypesByStatus = workTypeByStatusRaw.map((r) => ({
+      status: r.status,
+      count: Number(r.count),
+    }));
+    const workTypeCount = (status: JobWorkTaskStatus) =>
+      workTypesByStatus.find((s) => s.status === status)?.count ?? 0;
+
+    const jobs = await this.jobRepo.find({
+      order: { updatedAt: 'DESC' },
+      relations: { customer: true },
+    });
     const jobProgress = await Promise.all(
       jobs.map(async (job) => {
         const tasks = await this.taskRepo.find({
@@ -65,6 +84,9 @@ export class DashboardService {
           jobId: job.id,
           jobNumber: job.jobNumber,
           title: job.title,
+          customerName: job.customer?.customerName ?? null,
+          companyName: job.customer?.companyName ?? null,
+          status: job.status,
           progress: calculateJobProgress(tasks),
         };
       }),
@@ -72,37 +94,75 @@ export class DashboardService {
 
     return {
       totalJobs,
-      jobsByStatus: byStatus.map((r) => ({
-        status: r.status,
-        count: Number(r.count),
-      })),
-      totalEmployees,
+      jobsByStatus,
       totalCustomers,
+      totalTaskManagers,
+      pendingJobs: statusCount(JobStatus.PENDING),
+      inProgressJobs: statusCount(JobStatus.IN_PROGRESS),
+      completedJobs: statusCount(JobStatus.COMPLETED),
       overdueJobs,
-      employeeWisePending: employeePending.map((r) => ({
-        employeeId: Number(r.employeeId),
-        pending: Number(r.pending),
-      })),
+      workTypesByStatus,
+      pendingWorkTypes: workTypeCount(JobWorkTaskStatus.PENDING),
+      inProgressWorkTypes: workTypeCount(JobWorkTaskStatus.IN_PROGRESS),
+      completedWorkTypes: workTypeCount(JobWorkTaskStatus.COMPLETED),
       jobWiseProgress: jobProgress,
     };
   }
 
   async employeeStats(user: AuthUserPayload) {
-    if (user.userType !== AuthUserType.EMPLOYEE) {
-      return { message: 'Employee context required' };
+    if (
+      user.userType !== AuthUserType.TASK_MANAGER &&
+      user.userType !== AuthUserType.EMPLOYEE
+    ) {
+      return { message: 'Task manager context required' };
     }
-    const counts = await this.taskRepo
-      .createQueryBuilder('t')
-      .select('t.status', 'status')
+
+    const userId = Number(user.sub);
+
+    // Count by this user's own assignment status (My work), not overall task status.
+    const assignmentCounts = await this.assignmentRepo
+      .createQueryBuilder('a')
+      .select('a.status', 'status')
       .addSelect('COUNT(*)', 'count')
-      .where('t.assignedEmployeeId = :id', { id: user.sub })
-      .groupBy('t.status')
-      .getRawMany();
+      .where('a.taskManagerId = :userId', { userId })
+      .andWhere('a.unassignedAt IS NULL')
+      .groupBy('a.status')
+      .getRawMany<{ status: JobWorkTaskStatus | null; count: string }>();
+
+    const byStatus = new Map<JobWorkTaskStatus, number>();
+    for (const row of assignmentCounts) {
+      const status = row.status ?? JobWorkTaskStatus.PENDING;
+      byStatus.set(status, (byStatus.get(status) ?? 0) + Number(row.count));
+    }
+
+    // Legacy: assigned on task but no assignment row yet.
+    const legacyTasks = await this.taskRepo.find({
+      where: { assignedTaskManagerId: userId },
+      select: { id: true, status: true },
+    });
+    if (legacyTasks.length) {
+      const activeAssignmentTaskIds = new Set(
+        (
+          await this.assignmentRepo.find({
+            where: {
+              taskManagerId: userId,
+              unassignedAt: IsNull(),
+            },
+            select: { jobWorkTaskId: true },
+          })
+        ).map((a) => a.jobWorkTaskId),
+      );
+      for (const task of legacyTasks) {
+        if (activeAssignmentTaskIds.has(task.id)) continue;
+        const status = task.status ?? JobWorkTaskStatus.PENDING;
+        byStatus.set(status, (byStatus.get(status) ?? 0) + 1);
+      }
+    }
 
     return {
-      workByStatus: counts.map((r) => ({
-        status: r.status,
-        count: Number(r.count),
+      workByStatus: [...byStatus.entries()].map(([status, count]) => ({
+        status,
+        count,
       })),
     };
   }

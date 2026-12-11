@@ -1,8 +1,7 @@
 import { Exclude } from 'class-transformer';
-import { Column, Entity, Index, OneToMany, type Relation } from 'typeorm';
+import { Column, Entity, Index } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity.js';
-import { SalaryType, UserStatus } from '../../../common/enums/index.js';
-import type { JobWorkTask } from '../../job-work-tasks/entities/job-work-task.entity.js';
+import { Gender, SalaryType, UserStatus } from '../../../common/enums/index.js';
 
 @Entity('employees')
 export class Employee extends BaseEntity {
@@ -13,26 +12,31 @@ export class Employee extends BaseEntity {
   @Column({ type: 'varchar', length: 150 })
   name: string;
 
-  @Index({ unique: true })
-  @Column({ type: 'varchar', length: 150 })
-  email: string;
-
   @Column({ type: 'varchar', length: 20 })
   mobile: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true })
-  department?: string | null;
+  @Column({ type: 'enum', enum: Gender, default: Gender.MALE })
+  gender: Gender;
 
-  @Column({ type: 'varchar', length: 100, nullable: true })
-  designation?: string | null;
+  @Column({ name: 'photo_path', type: 'varchar', length: 500, nullable: true })
+  photoPath?: string | null;
 
+  @Column({ name: 'joining_date', type: 'date' })
+  joiningDate: string;
+
+  /** Legacy login fields — no longer used for portal access */
   @Index({ unique: true })
-  @Column({ type: 'varchar', length: 100 })
-  username: string;
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  username?: string | null;
 
   @Exclude()
-  @Column({ name: 'password_hash', type: 'varchar', length: 255 })
-  passwordHash: string;
+  @Column({
+    name: 'password_hash',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+  })
+  passwordHash?: string | null;
 
   @Column({ type: 'enum', enum: UserStatus, default: UserStatus.ACTIVE })
   status: UserStatus;
@@ -53,7 +57,4 @@ export class Employee extends BaseEntity {
     default: 0,
   })
   salaryAmount: number;
-
-  @OneToMany('JobWorkTask', 'assignedEmployee')
-  assignedTasks: Relation<JobWorkTask[]>;
 }

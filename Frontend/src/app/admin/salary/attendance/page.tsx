@@ -9,7 +9,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import {
   bulkMarkAttendance,
-  ensureDayAbsent,
+  ensureDayAttendance,
   fetchAttendance,
   fetchAttendanceEmployees,
 } from '@/lib/api/salary';
@@ -60,7 +60,7 @@ export default function AttendancePage() {
     try {
       const [emps] = await Promise.all([
         fetchAttendanceEmployees(),
-        ensureDayAbsent(date),
+        ensureDayAttendance(date),
       ]);
       setEmployees(emps);
       setMarks(
@@ -142,10 +142,10 @@ export default function AttendancePage() {
     <>
       <PageHeader
         title="Attendance"
-        subtitle="Mark employees present or absent"
+        subtitle="Defaults to present Mon–Sat (Sunday absent). Override as needed."
       />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-3 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();
@@ -249,18 +249,20 @@ export default function AttendancePage() {
               render: (r) => r.name,
             },
             {
-              key: 'dept',
-              header: 'Department',
-              render: (r) => r.department || '—',
-            },
-            {
               key: 'attendance',
               header: 'Attendance',
               render: (r) => {
                 const mark = attendanceByEmployeeId.get(r.id);
+                const [y, m, d] = date.split('-').map(Number);
+                const isSunday = new Date(y, m - 1, d).getDay() === 0;
                 return (
                   <StatusBadge
-                    status={mark?.status ?? AttendanceStatus.ABSENT}
+                    status={
+                      mark?.status ??
+                      (isSunday
+                        ? AttendanceStatus.ABSENT
+                        : AttendanceStatus.PRESENT)
+                    }
                   />
                 );
               },

@@ -129,7 +129,7 @@ export default function SalaryPaymentsPage() {
         }
       />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-2 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

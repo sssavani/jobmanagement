@@ -2,7 +2,7 @@ import { Column, Entity, JoinColumn, ManyToOne, type Relation } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity.js';
 import { JobWorkTaskStatus } from '../../../common/enums/index.js';
 import { AdminUser } from '../../admin-users/entities/admin-user.entity.js';
-import { Employee } from '../../employees/entities/employee.entity.js';
+import { TaskManager } from '../../task-managers/entities/task-manager.entity.js';
 import type { JobWorkTask } from './job-work-task.entity.js';
 
 @Entity('job_work_assignments')
@@ -14,12 +14,12 @@ export class JobWorkAssignment extends BaseEntity {
   @JoinColumn({ name: 'job_work_task_id' })
   jobWorkTask: Relation<JobWorkTask>;
 
-  @Column({ name: 'employee_id' })
-  employeeId: number;
+  @Column({ name: 'task_manager_id' })
+  taskManagerId: number;
 
-  @ManyToOne(() => Employee, { eager: true })
-  @JoinColumn({ name: 'employee_id' })
-  employee: Relation<Employee>;
+  @ManyToOne(() => TaskManager, { eager: true })
+  @JoinColumn({ name: 'task_manager_id' })
+  taskManager: Relation<TaskManager>;
 
   @Column({ name: 'assigned_by', type: 'int', nullable: true })
   assignedById?: number | null;

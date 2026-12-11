@@ -7,10 +7,17 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { EmployeeForm } from '@/components/forms/EmployeeForm';
-import { fetchEmployee, updateEmployee } from '@/lib/api/employees';
-import type { EmployeeFormValues } from '@/lib/schemas/employee';
+import {
+  fetchEmployee,
+  updateEmployee,
+  uploadEmployeePhoto,
+} from '@/lib/api/employees';
+import {
+  toDateInputValue,
+  type EmployeeFormValues,
+} from '@/lib/schemas/employee';
 import type { Employee } from '@/types';
-import { SalaryType } from '@/types';
+import { Gender, SalaryType } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 
 export default function EditEmployeePage() {
@@ -42,13 +49,15 @@ function EditEmployeeContent() {
     })();
   }, [id, router]);
 
-  const onSubmit = async (values: EmployeeFormValues) => {
+  const onSubmit = async (
+    values: EmployeeFormValues,
+    photoFile: File | null,
+  ) => {
     try {
-      const { password, confirmPassword: _c, ...rest } = values;
-      const payload: Record<string, unknown> = { ...rest };
-      const pwd = password?.trim() ?? '';
-      if (pwd) payload.password = pwd;
-      await updateEmployee(id, payload);
+      await updateEmployee(id, { ...values });
+      if (photoFile) {
+        await uploadEmployeePhoto(id, photoFile);
+      }
       toast.success('Employee updated');
       router.push('/admin/employees');
     } catch (e) {
@@ -67,15 +76,14 @@ function EditEmployeeContent() {
       />
       <EmployeeForm
         isEdit
+        employee={employee}
         initialValues={{
           name: employee.name,
-          email: employee.email,
           mobile: employee.mobile,
-          username: employee.username,
-          password: '',
-          confirmPassword: '',
-          department: employee.department ?? '',
-          designation: employee.designation ?? '',
+          gender: employee.gender ?? Gender.MALE,
+          joiningDate: toDateInputValue(
+            employee.joiningDate ?? employee.createdAt,
+          ),
           status: employee.status,
           salaryType: employee.salaryType ?? SalaryType.DAILY,
           salaryAmount: Number(employee.salaryAmount ?? 0),

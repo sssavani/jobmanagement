@@ -22,87 +22,30 @@ export function WorkTypeForm({
     resolver: zodResolver(workTypeSchema),
     defaultValues: {
       name: '',
-      code: '',
-      sequence: undefined,
-      description: '',
-      isActive: true,
       ...initialValues,
     },
   });
 
-  const syncCodeFromName = (name: string) => {
-    if (isEdit) return;
-    const currentCode = form.getValues('code');
-    if (currentCode && currentCode.trim().length > 0) return;
-    form.setValue(
-      'code',
-      name
-        .trim()
-        .toUpperCase()
-        .replace(/[^A-Z0-9]+/g, '_')
-        .replace(/^_|_$/g, ''),
-      { shouldValidate: true },
-    );
-  };
-
   return (
     <Card className="border-0 shadow-sm">
       <Card.Body>
-        <Form onSubmit={form.handleSubmit(onSubmit)}>
-          <div className="row g-3">
-            <div className="col-md-6">
-              <Form.Label>Name</Form.Label>
+        <Form autoComplete="off" onSubmit={form.handleSubmit(onSubmit)}>
+          <div className="d-flex flex-column gap-3">
+            <div>
+              <Form.Label>Work Type Name</Form.Label>
               <Form.Control
-                {...form.register('name', {
-                  onChange: (e) => syncCodeFromName(e.target.value),
-                })}
+                {...form.register('name')}
                 isInvalid={!!form.formState.errors.name}
+                placeholder="e.g. Laminate Entry"
               />
               <Form.Control.Feedback type="invalid">
                 {form.formState.errors.name?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-6">
-              <Form.Label>Code</Form.Label>
-              <Form.Control
-                {...form.register('code')}
-                isInvalid={!!form.formState.errors.code}
-                placeholder="e.g. LAMINATE_ENTRY"
-              />
-              <Form.Control.Feedback type="invalid">
-                {form.formState.errors.code?.message}
-              </Form.Control.Feedback>
-            </div>
-            <div className="col-md-6">
-              <Form.Label>Sequence</Form.Label>
-              <Form.Control
-                type="number"
-                min={0}
-                {...form.register('sequence')}
-                isInvalid={!!form.formState.errors.sequence}
-                placeholder={isEdit ? undefined : 'Auto if empty'}
-              />
-              <Form.Control.Feedback type="invalid">
-                {form.formState.errors.sequence?.message}
-              </Form.Control.Feedback>
-            </div>
-            <div className="col-md-6 d-flex align-items-end">
-              <Form.Check
-                type="switch"
-                id="work-type-active"
-                label="Active"
-                checked={!!form.watch('isActive')}
-                onChange={(e) => form.setValue('isActive', e.target.checked)}
-              />
-            </div>
-            <div className="col-md-6">
-              <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={3} {...form.register('description')} />
-            </div>
           </div>
           <div className="d-flex gap-2 mt-4">
             <Button type="submit" variant="primary" disabled={form.formState.isSubmitting}>
-              {isEdit ? 'Save changes' : 'Add work type'}
+              {isEdit ? 'Save' : 'Add'}
             </Button>
             <Button variant="outline-secondary" type="button" onClick={onCancel}>
               Back

@@ -19,6 +19,7 @@ import {
   setAuthSession,
 } from '@/lib/auth';
 import { loginApi, logoutApi } from '@/lib/api/auth';
+import { can as canPermission } from '@/lib/permissions';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -27,8 +28,10 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   isAdmin: boolean;
   isEmployee: boolean;
+  isTaskManager: boolean;
   isCustomer: boolean;
   isSuperAdmin: boolean;
+  can: (...keys: string[]) => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -66,6 +69,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.replace('/login');
   }, [router]);
 
+  const can = useCallback(
+    (...keys: string[]) => canPermission(user, ...keys),
+    [user],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -80,12 +88,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isEmployee:
         !!user &&
         (user.userType === 'EMPLOYEE' || user.role === UserRole.EMPLOYEE),
+      isTaskManager:
+        !!user &&
+        (user.userType === 'TASK_MANAGER' ||
+          user.role === UserRole.TASK_MANAGER),
       isCustomer:
         !!user &&
         (user.userType === 'CUSTOMER' || user.role === UserRole.CUSTOMER),
       isSuperAdmin: !!user && user.role === UserRole.SUPER_ADMIN,
+      can,
     }),
-    [user, loading, login, logout],
+    [user, loading, login, logout, can],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

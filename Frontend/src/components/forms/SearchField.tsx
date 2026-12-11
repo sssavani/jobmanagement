@@ -16,7 +16,7 @@ export function SearchField({
   buttonLabel?: string;
 }) {
   return (
-    <Form
+    <Form autoComplete="off"
       className="d-flex gap-2"
       onSubmit={(e) => {
         e.preventDefault();

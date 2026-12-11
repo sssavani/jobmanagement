@@ -68,10 +68,31 @@ export class JobWorkTypesService {
     });
   }
 
+  private toCode(name: string): string {
+    return name
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 50);
+  }
+
+  private async nextUniqueCode(base: string): Promise<string> {
+    let code = base || 'WORK_TYPE';
+    let n = 1;
+    while (await this.repo.findOne({ where: { code } })) {
+      const suffix = `_${n++}`;
+      code = `${base.slice(0, Math.max(1, 50 - suffix.length))}${suffix}`;
+    }
+    return code;
+  }
+
   async create(dto: CreateJobWorkTypeDto): Promise<JobWorkTypeWithUsage> {
-    const code = dto.code.trim().toUpperCase().replace(/\s+/g, '_');
-    const dup = await this.repo.findOne({ where: { code } });
-    if (dup) throw new ConflictException('Code already exists');
+    const name = dto.name.trim();
+    const baseCode = dto.code?.trim()
+      ? this.toCode(dto.code)
+      : this.toCode(name);
+    const code = await this.nextUniqueCode(baseCode);
 
     let sequence = dto.sequence;
     if (sequence === undefined || sequence === null) {
@@ -84,7 +105,7 @@ export class JobWorkTypesService {
 
     const created = await this.repo.save(
       this.repo.create({
-        name: dto.name.trim(),
+        name,
         code,
         sequence,
         description: dto.description?.trim() || null,

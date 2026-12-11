@@ -7,6 +7,7 @@ import { CustomerSidebar } from './CustomerSidebar';
 import { Topbar } from './Topbar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { getDashboardPath } from '@/lib/auth';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 export function CustomerPortalShell({ children }: { children: React.ReactNode }) {
   const { user, loading, isCustomer } = useAuth();
@@ -30,7 +31,7 @@ export function CustomerPortalShell({ children }: { children: React.ReactNode })
       <CustomerSidebar className={sidebarOpen ? 'show' : ''} />
       <div className="portal-main">
         <Topbar
-          portalTitle="Featherfold"
+          portalTitle={<BrandMark />}
           onMenuToggle={() => setSidebarOpen((v) => !v)}
         />
         <main className="portal-content">

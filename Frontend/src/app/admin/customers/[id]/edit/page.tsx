@@ -44,12 +44,18 @@ function EditCustomerContent() {
 
   const onSubmit = async (values: CustomerFormValues) => {
     try {
-      const { password, confirmPassword: _c, ...rest } = values;
+      const companyName = values.companyName.trim();
       const payload: Record<string, unknown> = {
-        ...rest,
-        email: values.email || undefined,
+        customerName: companyName,
+        companyName,
+        username: values.username,
+        status: values.status,
+        email: null,
+        billingAddress: null,
+        shippingAddress: null,
+        gstNumber: null,
       };
-      const pwd = password?.trim() ?? '';
+      const pwd = values.password?.trim() ?? '';
       if (pwd) payload.password = pwd;
       await updateCustomer(id, payload);
       toast.success('Customer updated');
@@ -71,14 +77,10 @@ function EditCustomerContent() {
       <CustomerForm
         isEdit
         initialValues={{
-          customerName: customer.customerName,
-          companyName: customer.companyName ?? '',
-          contactPerson: customer.contactPerson ?? '',
-          mobile: customer.mobile,
-          email: customer.email ?? '',
-          billingAddress: customer.billingAddress ?? '',
-          shippingAddress: customer.shippingAddress ?? '',
-          gstNumber: customer.gstNumber ?? '',
+          companyName:
+            customer.companyName?.trim() ||
+            customer.customerName ||
+            '',
           username: customer.username ?? '',
           password: '',
           confirmPassword: '',

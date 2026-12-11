@@ -1,6 +1,5 @@
 import { api } from '@/lib/api';
 import type { JobWorkType } from '@/types';
-import type { WorkTypeFormValues } from '@/lib/schemas/workType';
 
 export async function fetchWorkTypes() {
   const { data } = await api.get<JobWorkType[]>('/job-work-types');
@@ -12,20 +11,16 @@ export async function fetchWorkType(id: number) {
   return data;
 }
 
-export async function createWorkType(payload: WorkTypeFormValues) {
-  const { data } = await api.post<JobWorkType>('/job-work-types', {
-    ...payload,
-    code: payload.code.trim().toUpperCase().replace(/\s+/g, '_'),
-  });
+export async function createWorkType(payload: { name: string }) {
+  const { data } = await api.post<JobWorkType>('/job-work-types', payload);
   return data;
 }
 
-export async function updateWorkType(id: number, payload: Partial<WorkTypeFormValues>) {
-  const body = { ...payload };
-  if (body.code) {
-    body.code = body.code.trim().toUpperCase().replace(/\s+/g, '_');
-  }
-  const { data } = await api.patch<JobWorkType>(`/job-work-types/${id}`, body);
+export async function updateWorkType(
+  id: number,
+  payload: { name?: string },
+) {
+  const { data } = await api.patch<JobWorkType>(`/job-work-types/${id}`, payload);
   return data;
 }
 

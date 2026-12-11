@@ -7,4 +7,6 @@ export interface AuthUserPayload {
   name: string;
   userType: AuthUserType;
   role?: UserRole;
+  departmentId?: number | null;
+  permissions?: string[];
 }

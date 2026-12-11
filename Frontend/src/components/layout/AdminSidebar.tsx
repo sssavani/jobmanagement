@@ -5,64 +5,151 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Nav } from 'react-bootstrap';
 import { useAuth } from '@/contexts/AuthContext';
+import { BrandMark } from '@/components/ui/BrandMark';
 
-type NavChild = { href: string; label: string };
+type NavChild = { href: string; label: string; permission?: string };
 type NavItem = {
   href?: string;
   label: string;
   icon: string;
-  superOnly?: boolean;
+  permission?: string;
   children?: NavChild[];
 };
 
 const NAV: NavItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
-  { href: '/admin/customers', label: 'Customer', icon: 'bi-building' },
-  { href: '/admin/jobs', label: 'Job', icon: 'bi-briefcase' },
-  { href: '/admin/employees', label: 'Employee', icon: 'bi-people' },
-  { href: '/admin/assignments', label: 'Assignment', icon: 'bi-person-check' },
+  {
+    href: '/admin/jobs',
+    label: 'Job',
+    icon: 'bi-briefcase',
+    permission: 'job.view',
+  },
+  {
+    href: '/admin/job-types',
+    label: 'Job Type',
+    icon: 'bi-tags',
+    permission: 'job_type.view',
+  },
+  {
+    href: '/admin/customers',
+    label: 'Customer',
+    icon: 'bi-building',
+    permission: 'customer.view',
+  },
+  {
+    href: '/admin/employees',
+    label: 'Employee',
+    icon: 'bi-people',
+    permission: 'employee.view',
+  },
+  {
+    href: '/admin/task-managers',
+    label: 'Task Manager',
+    icon: 'bi-person-gear',
+    permission: 'task_manager.view',
+  },
+  {
+    href: '/admin/assignments',
+    label: 'Assignment',
+    icon: 'bi-person-check',
+    permission: 'assignment.view',
+  },
   {
     label: 'Salary',
     icon: 'bi-cash-stack',
-    superOnly: true,
     children: [
-      { href: '/admin/salary/attendance', label: 'Attendance' },
-      { href: '/admin/salary/payments', label: 'Payments' },
-      { href: '/admin/salary/advances', label: 'Advance' },
-      { href: '/admin/reports/salary', label: 'Monthly report' },
-    ],
-  },
-  {
-    label: 'Finance',
-    icon: 'bi-wallet2',
-    children: [
-      { href: '/admin/finance/credits', label: 'Cash Credits' },
-      { href: '/admin/expenses', label: 'Expenses' },
-      { href: '/admin/finance/categories', label: 'Expense Categories' },
-      { href: '/admin/finance/returns', label: 'Cash Returns' },
+      {
+        href: '/admin/salary/attendance',
+        label: 'Attendance',
+        permission: 'salary.attendance.view',
+      },
+      {
+        href: '/admin/salary/payments',
+        label: 'Payments',
+        permission: 'salary.payments.view',
+      },
+      {
+        href: '/admin/salary/advances',
+        label: 'Advance',
+        permission: 'salary.advance.view',
+      },
+      {
+        href: '/admin/reports/salary',
+        label: 'Monthly report',
+        permission: 'salary.monthly_report.view',
+      },
     ],
   },
   {
     label: 'Stock',
     icon: 'bi-box-seam',
     children: [
-      { href: '/admin/stock/items', label: 'Stock Items' },
-      { href: '/admin/stock/entries', label: 'Stock Entry' },
-      { href: '/admin/stock/wastage', label: 'Wastage' },
+      {
+        href: '/admin/stock/items',
+        label: 'Stock Items',
+        permission: 'stock.items.view',
+      },
+      {
+        href: '/admin/stock/entries',
+        label: 'Stock Entry',
+        permission: 'stock.entries.view',
+      },
+      {
+        href: '/admin/stock/wastage',
+        label: 'Wastage',
+        permission: 'stock.wastage.view',
+      },
     ],
   },
-  { href: '/admin/work-types', label: 'Work Types', icon: 'bi-list-check' },
+  {
+    href: '/admin/work-types',
+    label: 'Work Types',
+    icon: 'bi-list-check',
+    permission: 'work_type.view',
+  },
   {
     label: 'Reports',
     icon: 'bi-graph-up',
     children: [
-      { href: '/admin/reports/jobs', label: 'Job' },
-      { href: '/admin/reports/employees', label: 'Employee' },
-      { href: '/admin/reports/expenses', label: 'Expense' },
-      { href: '/admin/reports/stock', label: 'Stock' },
+      {
+        href: '/admin/reports/jobs',
+        label: 'Job',
+        permission: 'reports.job.view',
+      },
+      {
+        href: '/admin/reports/employees',
+        label: 'Employee',
+        permission: 'reports.employee.view',
+      },
+      {
+        href: '/admin/reports/expenses',
+        label: 'Expense',
+        permission: 'reports.expense.view',
+      },
+      {
+        href: '/admin/reports/stock',
+        label: 'Stock',
+        permission: 'reports.stock.view',
+      },
     ],
   },
-  { href: '/admin/admin-users', label: 'Admin Users', icon: 'bi-shield-lock', superOnly: true },
+  {
+    href: '/admin/admin-users',
+    label: 'Admin Users',
+    icon: 'bi-shield-lock',
+    permission: 'admin_users.view',
+  },
+  {
+    label: 'Access Management',
+    icon: 'bi-key',
+    children: [
+      {
+        href: '/admin/access/departments',
+        label: 'Departments',
+        permission: 'access.departments.view',
+      },
+    ],
+  },
 ];
 
 function isActivePath(pathname: string, href: string) {
@@ -85,7 +172,7 @@ function AdminSidebarFrame({
     <aside className={`portal-sidebar ${className}`}>
       <div className="sidebar-brand">
         <i className="bi bi-gear-wide-connected me-2 text-accent" />
-        Featherfold
+        <BrandMark />
         <div className="small fw-normal opacity-75 mt-1">Admin Portal</div>
       </div>
       {children}
@@ -93,12 +180,25 @@ function AdminSidebarFrame({
   );
 }
 
+function useVisibleNav(can: (...keys: string[]) => boolean) {
+  return NAV.map((item) => {
+    if (item.children?.length) {
+      const children = item.children.filter(
+        (c) => !c.permission || can(c.permission),
+      );
+      if (!children.length) return null;
+      return { ...item, children };
+    }
+    if (item.permission && !can(item.permission)) return null;
+    return item;
+  }).filter(Boolean) as NavItem[];
+}
+
 function AdminSidebarNav() {
   const pathname = usePathname();
-  const { isSuperAdmin } = useAuth();
+  const { can } = useAuth();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-
-  const items = NAV.filter((item) => !item.superOnly || isSuperAdmin);
+  const items = useVisibleNav(can);
 
   return (
     <Nav className="flex-column sidebar-nav py-2">
@@ -120,7 +220,9 @@ function AdminSidebarNav() {
               >
                 <i className={`bi ${item.icon}`} />
                 <span className="flex-grow-1">{item.label}</span>
-                <i className={`bi bi-chevron-${open ? 'down' : 'right'} small`} />
+                <i
+                  className={`bi bi-chevron-${open ? 'down' : 'right'} small`}
+                />
               </button>
               {open ? (
                 <div className="sidebar-submenu">
@@ -161,11 +263,12 @@ function AdminSidebarNav() {
 }
 
 function AdminSidebarFallback() {
-  const { isSuperAdmin } = useAuth();
+  const { can } = useAuth();
+  const items = useVisibleNav(can);
 
   return (
     <Nav className="flex-column sidebar-nav py-2">
-      {NAV.filter((item) => !item.superOnly || isSuperAdmin).map((item) => {
+      {items.map((item) => {
         if (item.children?.length) {
           return (
             <div key={item.label} className="sidebar-group">
@@ -175,7 +278,11 @@ function AdminSidebarFallback() {
               </div>
               <div className="sidebar-submenu">
                 {item.children.map((child) => (
-                  <Link key={child.href} href={child.href} className="nav-link sub-link">
+                  <Link
+                    key={child.href}
+                    href={child.href}
+                    className="nav-link sub-link"
+                  >
                     <i className={`bi ${item.icon}`} />
                     {child.label}
                   </Link>

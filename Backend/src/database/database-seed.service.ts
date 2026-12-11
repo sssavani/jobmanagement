@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserRole } from '../common/enums/index.js';
 import { hashPassword } from '../common/utils/password.util.js';
+import { AccessService } from '../modules/access/access.service.js';
 import { AdminUser } from '../modules/admin-users/entities/admin-user.entity.js';
 import { ExpenseCategoryEntity } from '../modules/expense-categories/entities/expense-category.entity.js';
 import { JobWorkType } from '../modules/job-work-types/entities/job-work-type.entity.js';
@@ -46,6 +47,7 @@ export class DatabaseSeedService implements OnModuleInit {
     private readonly expenseCategoryRepo: Repository<ExpenseCategoryEntity>,
     @InjectRepository(AdminUser)
     private readonly adminRepo: Repository<AdminUser>,
+    private readonly accessService: AccessService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -53,6 +55,12 @@ export class DatabaseSeedService implements OnModuleInit {
     await this.seedWorkTypes();
     await this.seedExpenseCategories();
     await this.seedSuperAdmin();
+    await this.seedDepartments();
+  }
+
+  private async seedDepartments(): Promise<void> {
+    await this.accessService.ensureFullAccessDepartment();
+    this.logger.log('Departments / Full Access privileges seed complete');
   }
 
   private async seedRoles(): Promise<void> {

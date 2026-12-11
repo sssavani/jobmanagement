@@ -100,7 +100,7 @@ export default function SalaryReportPage() {
         subtitle="Present/absent days, payable, paid, and balance"
       />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-3 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

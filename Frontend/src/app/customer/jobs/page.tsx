@@ -52,7 +52,7 @@ export default function CustomerJobsPage() {
         title="My jobs"
         subtitle="Track job progress and work status"
       />
-      <Form
+      <Form autoComplete="off"
         className="row g-2 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

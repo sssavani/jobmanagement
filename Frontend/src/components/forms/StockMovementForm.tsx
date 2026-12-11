@@ -52,10 +52,10 @@ export function StockMovementForm({
   return (
     <Card className="border-0 shadow-sm">
       <Card.Body>
-        <Form onSubmit={form.handleSubmit(onSubmit)}>
+        <Form autoComplete="off" onSubmit={form.handleSubmit(onSubmit)}>
           <input type="hidden" {...form.register('type')} />
-          <div className="row g-3">
-            <div className="col-md-6">
+          <div className="d-flex flex-column gap-3">
+            <div>
               <Form.Label>Stock item</Form.Label>
               <Form.Select
                 {...form.register('stockItemId')}
@@ -73,7 +73,7 @@ export function StockMovementForm({
                 {form.formState.errors.stockItemId?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Quantity</Form.Label>
               <Form.Control
                 type="number"
@@ -86,7 +86,7 @@ export function StockMovementForm({
                 {form.formState.errors.quantity?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Date</Form.Label>
               <Form.Control
                 type="date"
@@ -98,7 +98,7 @@ export function StockMovementForm({
               </Form.Control.Feedback>
             </div>
             {showJob ? (
-              <div className="col-md-6">
+              <div>
                 <Form.Label>
                   Job
                   {type === StockMovementType.WASTAGE ? ' (optional)' : ''}
@@ -124,7 +124,7 @@ export function StockMovementForm({
                 </Form.Control.Feedback>
               </div>
             ) : null}
-            <div className="col-md-6">
+            <div>
               <Form.Label>Remarks</Form.Label>
               <Form.Control
                 as="textarea"

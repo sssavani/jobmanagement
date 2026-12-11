@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 const NAV = [
   { href: '/customer/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
@@ -20,7 +21,7 @@ function CustomerSidebarFrame({
     <aside className={`portal-sidebar ${className}`}>
       <div className="sidebar-brand">
         <i className="bi bi-gear-wide-connected me-2 text-accent" />
-        Featherfold
+        <BrandMark />
         <div className="small fw-normal opacity-75 mt-1">Customer Portal</div>
       </div>
       {children}

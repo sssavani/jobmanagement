@@ -33,6 +33,18 @@ export async function assignWorkTaskEmployees(
   return data;
 }
 
+export async function assignWorkTaskTaskManagers(
+  taskId: number,
+  taskManagerIds: number[],
+  remarks?: string,
+) {
+  const { data } = await api.post<JobWorkTask>(
+    `/job-work-tasks/${taskId}/assign-task-managers`,
+    { taskManagerIds, remarks },
+  );
+  return data;
+}
+
 export async function reassignWorkTask(taskId: number, employeeId: number) {
   const { data } = await api.post<JobWorkTask>(
     `/job-work-tasks/${taskId}/reassign`,

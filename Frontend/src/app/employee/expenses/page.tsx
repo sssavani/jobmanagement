@@ -80,7 +80,7 @@ export default function EmployeeExpensesPage() {
           <strong>{formatMoney(availableBalance)}</strong>
         </p>
       ) : null}
-      <Form
+      <Form autoComplete="off"
         className="row g-2 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

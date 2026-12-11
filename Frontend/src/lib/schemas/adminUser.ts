@@ -10,6 +10,7 @@ export const adminUserSchema = z
     password: z.string().optional(),
     confirmPassword: z.string().optional(),
     roleId: z.coerce.number().int().min(1),
+    departmentId: z.coerce.number().int().optional().nullable(),
     status: z.nativeEnum(UserStatus).optional(),
   })
   .superRefine((data, ctx) => {
@@ -31,6 +32,15 @@ export const adminUserSchema = z
           message: 'Passwords do not match',
         });
       }
+    }
+
+    // Role id 2 = ADMIN in seed; require department for non–super-admin
+    if (Number(data.roleId) !== 1 && !data.departmentId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['departmentId'],
+        message: 'Department is required for Admin users',
+      });
     }
   });
 

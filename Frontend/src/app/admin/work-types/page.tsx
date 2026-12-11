@@ -12,17 +12,13 @@ import { deleteWorkType, fetchWorkTypes } from '@/lib/api/workTypes';
 import type { JobWorkType } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 
-type ActiveFilter = 'all' | 'active' | 'inactive';
-
 export default function WorkTypesPage() {
   const [rows, setRows] = useState<JobWorkType[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<JobWorkType | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [searchInput, setSearchInput] = useState('');
-  const [activeInput, setActiveInput] = useState<ActiveFilter>('all');
   const [search, setSearch] = useState('');
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,31 +37,16 @@ export default function WorkTypesPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (activeFilter === 'active' && !r.isActive) return false;
-      if (activeFilter === 'inactive' && r.isActive) return false;
-      if (!q) return true;
-      return (
-        r.name.toLowerCase().includes(q) ||
-        r.code.toLowerCase().includes(q) ||
-        (r.description ?? '').toLowerCase().includes(q)
-      );
-    });
-  }, [rows, search, activeFilter]);
+    if (!q) return rows;
+    return rows.filter((r) => r.name.toLowerCase().includes(q));
+  }, [rows, search]);
 
   const confirmDelete = async () => {
     if (!deleting) return;
-    if (deleting.canDelete === false || (deleting.usageCount ?? 0) > 0) {
-      toast.error(
-        `Cannot delete "${deleting.name}" because it is assigned to job work.`,
-      );
-      setDeleting(null);
-      return;
-    }
     setDeletingBusy(true);
     try {
       await deleteWorkType(deleting.id);
-      toast.success('Work type deleted');
+      toast.success('Job work type deleted');
       setDeleting(null);
       await load();
     } catch (e) {
@@ -78,22 +59,21 @@ export default function WorkTypesPage() {
   return (
     <>
       <PageHeader
-        title="Work types"
-        subtitle="Manufacturing process master"
+        title="Job Work Type"
+        subtitle="Manufacturing process steps used on jobs"
         actions={
           <Link href="/admin/work-types/new" className="btn btn-primary">
             <i className="bi bi-plus-lg me-1" />
-            Add work type
+            Add
           </Link>
         }
       />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-2 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();
           setSearch(searchInput.trim());
-          setActiveFilter(activeInput);
         }}
       >
         <div className="col-md-4">
@@ -101,19 +81,8 @@ export default function WorkTypesPage() {
           <Form.Control
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Name, code, or description…"
+            placeholder="Work Type Name…"
           />
-        </div>
-        <div className="col-md-3">
-          <Form.Label>Status</Form.Label>
-          <Form.Select
-            value={activeInput}
-            onChange={(e) => setActiveInput(e.target.value as ActiveFilter)}
-          >
-            <option value="all">All work types</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </Form.Select>
         </div>
         <div className="col-md-2">
           <Button type="submit" className="w-100">
@@ -134,56 +103,44 @@ export default function WorkTypesPage() {
         <DataTable
           rows={filtered}
           rowKey={(r) => r.id}
-          emptyTitle="No work types found"
+          emptyTitle="No job work types found"
           columns={[
-            { key: 'seq', header: '#', render: (r) => r.sequence },
-            { key: 'code', header: 'Code', render: (r) => r.code },
-            { key: 'name', header: 'Name', render: (r) => r.name },
             {
-              key: 'usage',
-              header: 'Used in jobs',
-              render: (r) => r.usageCount ?? 0,
+              key: 'sr',
+              header: 'Sr. No',
+              render: (_r, index) => index + 1,
             },
             {
-              key: 'active',
-              header: 'Active',
-              render: (r) => (
-                <span
-                  className={`badge ${r.isActive ? 'text-bg-success' : 'text-bg-secondary'}`}
-                >
-                  {r.isActive ? 'Yes' : 'No'}
-                </span>
-              ),
+              key: 'name',
+              header: 'Work Type Name',
+              render: (r) => r.name,
             },
             {
               key: 'actions',
               header: 'Actions',
-              render: (r) => {
-                const locked = r.canDelete === false || (r.usageCount ?? 0) > 0;
-                return (
-                  <div className="d-flex gap-2">
-                    <Link
-                      href={`/admin/work-types/${r.id}/edit`}
-                      className="btn btn-sm btn-outline-primary"
-                    >
-                      Edit
-                    </Link>
-                    <Button
-                      size="sm"
-                      variant="outline-danger"
-                      disabled={locked}
-                      title={
-                        locked
-                          ? 'Assigned work types cannot be deleted'
-                          : 'Delete work type'
-                      }
-                      onClick={() => setDeleting(r)}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                );
-              },
+              render: (r) => (
+                <div className="d-flex gap-2">
+                  <Link
+                    href={`/admin/work-types/${r.id}/edit`}
+                    className="btn btn-sm btn-outline-primary"
+                  >
+                    Edit
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="outline-danger"
+                    title={
+                      (r.usageCount ?? 0) > 0
+                        ? 'Cannot delete while used on jobs'
+                        : 'Delete'
+                    }
+                    disabled={(r.usageCount ?? 0) > 0 || r.canDelete === false}
+                    onClick={() => setDeleting(r)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              ),
             },
           ]}
         />
@@ -191,7 +148,7 @@ export default function WorkTypesPage() {
 
       <ConfirmModal
         show={!!deleting}
-        title="Delete work type"
+        title="Delete job work type"
         message={
           deleting
             ? `Delete "${deleting.name}"? This cannot be undone.`

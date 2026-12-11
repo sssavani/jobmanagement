@@ -15,7 +15,8 @@ import {
 import { comparePassword } from '../../common/utils/password.util.js';
 import { AdminUser } from '../admin-users/entities/admin-user.entity.js';
 import { Customer } from '../customers/entities/customer.entity.js';
-import { Employee } from '../employees/entities/employee.entity.js';
+import { TaskManager } from '../task-managers/entities/task-manager.entity.js';
+import { AccessService } from '../access/access.service.js';
 import type { AuthUserPayload } from './interfaces/auth-user.interface.js';
 import { LoginDto } from './dto/login.dto.js';
 
@@ -26,6 +27,8 @@ export interface LoginResponseUser {
   username: string;
   userType: AuthUserType;
   role: UserRole;
+  departmentId?: number | null;
+  permissions: string[];
 }
 
 export interface TokenPair {
@@ -38,10 +41,11 @@ export class AuthService {
   constructor(
     @InjectRepository(AdminUser)
     private readonly adminRepo: Repository<AdminUser>,
-    @InjectRepository(Employee)
-    private readonly employeeRepo: Repository<Employee>,
+    @InjectRepository(TaskManager)
+    private readonly taskManagerRepo: Repository<TaskManager>,
     @InjectRepository(Customer)
     private readonly customerRepo: Repository<Customer>,
+    private readonly accessService: AccessService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
   ) {}
@@ -55,17 +59,17 @@ export class AuthService {
 
     const admin = await this.adminRepo.findOne({
       where: { username },
-      relations: { role: true },
+      relations: { role: true, department: true },
     });
     if (admin) {
       return this.loginAdmin(admin, dto.password);
     }
 
-    const employee = await this.employeeRepo.findOne({
+    const taskManager = await this.taskManagerRepo.findOne({
       where: { username },
     });
-    if (employee) {
-      return this.loginEmployee(employee, dto.password);
+    if (taskManager) {
+      return this.loginTaskManager(taskManager, dto.password);
     }
 
     const customer = await this.customerRepo
@@ -96,6 +100,10 @@ export class AuthService {
       throw new UnauthorizedException('Invalid username or password');
     }
     const role = admin.role?.name ?? UserRole.ADMIN;
+    const permissions =
+      role === UserRole.SUPER_ADMIN
+        ? ['*']
+        : await this.accessService.getPermissionsForAdmin(admin.id);
     const user: LoginResponseUser = {
       id: admin.id,
       name: admin.name,
@@ -103,6 +111,8 @@ export class AuthService {
       username: admin.username,
       userType: AuthUserType.ADMIN,
       role,
+      departmentId: admin.departmentId ?? null,
+      permissions,
     };
     const tokens = await this.issueTokens({
       sub: admin.id,
@@ -111,40 +121,44 @@ export class AuthService {
       name: admin.name,
       userType: AuthUserType.ADMIN,
       role,
+      departmentId: admin.departmentId ?? null,
+      permissions,
     });
     return { ...tokens, user };
   }
 
-  private async loginEmployee(
-    employee: Employee,
+  private async loginTaskManager(
+    taskManager: TaskManager,
     password: string,
   ): Promise<{
     accessToken: string;
     refreshToken: string;
     user: LoginResponseUser;
   }> {
-    if (employee.status !== UserStatus.ACTIVE) {
+    if (taskManager.status !== UserStatus.ACTIVE) {
       throw new ForbiddenException('Account is inactive');
     }
-    const valid = await comparePassword(password, employee.passwordHash);
+    const valid = await comparePassword(password, taskManager.passwordHash);
     if (!valid) {
       throw new UnauthorizedException('Invalid username or password');
     }
     const user: LoginResponseUser = {
-      id: employee.id,
-      name: employee.name,
-      email: employee.email,
-      username: employee.username,
-      userType: AuthUserType.EMPLOYEE,
-      role: UserRole.EMPLOYEE,
+      id: taskManager.id,
+      name: taskManager.name,
+      email: '',
+      username: taskManager.username,
+      userType: AuthUserType.TASK_MANAGER,
+      role: UserRole.TASK_MANAGER,
+      permissions: [],
     };
     const tokens = await this.issueTokens({
-      sub: employee.id,
-      username: employee.username,
-      email: employee.email,
-      name: employee.name,
-      userType: AuthUserType.EMPLOYEE,
-      role: UserRole.EMPLOYEE,
+      sub: taskManager.id,
+      username: taskManager.username,
+      email: '',
+      name: taskManager.name,
+      userType: AuthUserType.TASK_MANAGER,
+      role: UserRole.TASK_MANAGER,
+      permissions: [],
     });
     return { ...tokens, user };
   }
@@ -167,7 +181,11 @@ export class AuthService {
     if (!valid) {
       throw new UnauthorizedException('Invalid username or password');
     }
-    const name = customer.customerName;
+    const name =
+      customer.companyName?.trim() ||
+      customer.customerName?.trim() ||
+      customer.username ||
+      'Customer';
     const email = customer.email ?? '';
     const username = customer.username;
     const user: LoginResponseUser = {
@@ -177,6 +195,7 @@ export class AuthService {
       username,
       userType: AuthUserType.CUSTOMER,
       role: UserRole.CUSTOMER,
+      permissions: [],
     };
     const tokens = await this.issueTokens({
       sub: customer.id,
@@ -185,6 +204,7 @@ export class AuthService {
       name,
       userType: AuthUserType.CUSTOMER,
       role: UserRole.CUSTOMER,
+      permissions: [],
     });
     return { ...tokens, user };
   }

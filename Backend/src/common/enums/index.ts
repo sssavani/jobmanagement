@@ -2,6 +2,7 @@ export enum UserRole {
   SUPER_ADMIN = 'SUPER_ADMIN',
   ADMIN = 'ADMIN',
   EMPLOYEE = 'EMPLOYEE',
+  TASK_MANAGER = 'TASK_MANAGER',
   CUSTOMER = 'CUSTOMER',
 }
 
@@ -64,6 +65,7 @@ export enum CashReconciliationStatus {
 export enum AuthUserType {
   ADMIN = 'ADMIN',
   EMPLOYEE = 'EMPLOYEE',
+  TASK_MANAGER = 'TASK_MANAGER',
   CUSTOMER = 'CUSTOMER',
 }
 
@@ -76,6 +78,11 @@ export enum StockMovementType {
 export enum SalaryType {
   DAILY = 'DAILY',
   MONTHLY = 'MONTHLY',
+}
+
+export enum Gender {
+  MALE = 'MALE',
+  FEMALE = 'FEMALE',
 }
 
 export enum AttendanceStatus {

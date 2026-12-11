@@ -12,10 +12,15 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export default function NewAdminUserPage() {
   const router = useRouter();
-  const { isSuperAdmin } = useAuth();
+  const { can } = useAuth();
 
-  if (!isSuperAdmin) {
-    return <PageHeader title="Access denied" subtitle="Super Admin role required" />;
+  if (!can('admin_users.add')) {
+    return (
+      <PageHeader
+        title="Access denied"
+        subtitle="You do not have permission to add admin users"
+      />
+    );
   }
 
   const onSubmit = async (values: AdminUserFormValues) => {

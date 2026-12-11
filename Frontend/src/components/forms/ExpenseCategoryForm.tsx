@@ -51,9 +51,9 @@ export function ExpenseCategoryForm({
   return (
     <Card className="border-0 shadow-sm">
       <Card.Body>
-        <Form onSubmit={form.handleSubmit(onSubmit)}>
-          <div className="row g-3">
-            <div className="col-md-6">
+        <Form autoComplete="off" onSubmit={form.handleSubmit(onSubmit)}>
+          <div className="d-flex flex-column gap-3">
+            <div>
               <Form.Label>Name</Form.Label>
               <Form.Control
                 {...form.register('name', {
@@ -65,7 +65,7 @@ export function ExpenseCategoryForm({
                 {form.formState.errors.name?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Code</Form.Label>
               <Form.Control
                 {...form.register('code')}
@@ -76,7 +76,7 @@ export function ExpenseCategoryForm({
                 {form.formState.errors.code?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Sequence</Form.Label>
               <Form.Control
                 type="number"
@@ -84,7 +84,7 @@ export function ExpenseCategoryForm({
                 {...form.register('sequence')}
               />
             </div>
-            <div className="col-md-6 d-flex align-items-end">
+            <div>
               <Form.Check
                 type="switch"
                 id="expense-category-active"
@@ -92,7 +92,7 @@ export function ExpenseCategoryForm({
                 {...form.register('isActive')}
               />
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Description</Form.Label>
               <Form.Control
                 as="textarea"

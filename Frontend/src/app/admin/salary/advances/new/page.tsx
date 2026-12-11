@@ -77,9 +77,9 @@ export default function NewSalaryAdvancePage() {
         actions={<BackButton href="/admin/salary/advances" />}
       />
 
-      <Form onSubmit={submit}>
-        <div className="row g-3 mb-3">
-          <div className="col-md-6">
+      <Form autoComplete="off" onSubmit={submit}>
+        <div className="d-flex flex-column gap-3 mb-3">
+          <div>
             <Form.Label>Employee</Form.Label>
             <Form.Select
               required
@@ -94,7 +94,7 @@ export default function NewSalaryAdvancePage() {
               ))}
             </Form.Select>
           </div>
-          <div className="col-md-6">
+          <div>
             <Form.Label>Advance date</Form.Label>
             <Form.Control
               type="date"
@@ -103,7 +103,7 @@ export default function NewSalaryAdvancePage() {
               onChange={(e) => setAdvanceDate(e.target.value)}
             />
           </div>
-          <div className="col-md-6">
+          <div>
             <Form.Label>Amount</Form.Label>
             <Form.Control
               type="number"
@@ -115,7 +115,7 @@ export default function NewSalaryAdvancePage() {
               placeholder="0.00"
             />
           </div>
-          <div className="col-md-6">
+          <div>
             <Form.Label>Description</Form.Label>
             <Form.Control
               required

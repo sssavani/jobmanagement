@@ -16,10 +16,6 @@ export default function EmployeeProfilePage() {
             <Form.Label>Name</Form.Label>
             <Form.Control readOnly value={user?.name ?? ''} />
           </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label>Email</Form.Label>
-            <Form.Control readOnly value={user?.email ?? ''} />
-          </Form.Group>
           <Form.Group className="mb-0">
             <Form.Label>Username</Form.Label>
             <Form.Control readOnly value={user?.username ?? ''} />

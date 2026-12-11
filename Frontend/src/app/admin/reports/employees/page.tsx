@@ -77,7 +77,7 @@ export default function EmployeeReportPage() {
         subtitle="Assignments with work status by employee"
       />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-3 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

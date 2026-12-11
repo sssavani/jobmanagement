@@ -116,17 +116,17 @@ export class ReportsService {
   async employeesReport(query: EmployeeReportQueryDto) {
     const qb = this.assignmentRepo
       .createQueryBuilder('a')
-      .leftJoinAndSelect('a.employee', 'employee')
+      .leftJoinAndSelect('a.taskManager', 'taskManager')
       .leftJoinAndSelect('a.jobWorkTask', 'task')
       .leftJoinAndSelect('task.job', 'job')
       .leftJoinAndSelect('task.jobWorkType', 'workType')
       .where('a.deleted_at IS NULL')
       .andWhere('a.unassigned_at IS NULL')
-      .orderBy('employee.name', 'ASC')
+      .orderBy('taskManager.name', 'ASC')
       .addOrderBy('a.assigned_at', 'DESC');
 
     if (query.employeeId) {
-      qb.andWhere('a.employee_id = :employeeId', {
+      qb.andWhere('a.task_manager_id = :employeeId', {
         employeeId: query.employeeId,
       });
     }
@@ -144,9 +144,12 @@ export class ReportsService {
 
     const rows = assignments.map((a) => ({
       assignmentId: a.id,
-      employeeId: a.employeeId,
-      employeeName: a.employee?.name ?? null,
-      employeeCode: a.employee?.employeeCode ?? null,
+      employeeId: a.taskManagerId,
+      employeeName: a.taskManager?.name ?? null,
+      employeeCode: a.taskManager?.username ?? null,
+      taskManagerId: a.taskManagerId,
+      taskManagerName: a.taskManager?.name ?? null,
+      taskManagerUsername: a.taskManager?.username ?? null,
       jobId: a.jobWorkTask?.jobId ?? null,
       jobNumber: a.jobWorkTask?.job?.jobNumber ?? null,
       jobTitle: a.jobWorkTask?.job?.title ?? null,

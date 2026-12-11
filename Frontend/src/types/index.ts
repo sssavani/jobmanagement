@@ -2,6 +2,7 @@ export enum UserRole {
   SUPER_ADMIN = 'SUPER_ADMIN',
   ADMIN = 'ADMIN',
   EMPLOYEE = 'EMPLOYEE',
+  TASK_MANAGER = 'TASK_MANAGER',
   CUSTOMER = 'CUSTOMER',
 }
 
@@ -13,6 +14,7 @@ export enum UserStatus {
 export enum AuthUserType {
   ADMIN = 'ADMIN',
   EMPLOYEE = 'EMPLOYEE',
+  TASK_MANAGER = 'TASK_MANAGER',
   CUSTOMER = 'CUSTOMER',
 }
 
@@ -70,6 +72,11 @@ export enum SalaryType {
   MONTHLY = 'MONTHLY',
 }
 
+export enum Gender {
+  MALE = 'MALE',
+  FEMALE = 'FEMALE',
+}
+
 export enum AttendanceStatus {
   PRESENT = 'PRESENT',
   ABSENT = 'ABSENT',
@@ -89,6 +96,8 @@ export interface AuthUser {
   username: string;
   userType: AuthUserType;
   role: UserRole;
+  departmentId?: number | null;
+  permissions?: string[];
 }
 
 export interface LoginResponse {
@@ -115,6 +124,32 @@ export interface Role {
   description?: string | null;
 }
 
+export interface Department {
+  id: number;
+  name: string;
+  description?: string | null;
+  status: UserStatus;
+  createdAt?: string;
+}
+
+export interface PermissionAction {
+  key: string;
+  label: string;
+}
+
+export interface PermissionSubmenu {
+  key: string;
+  label: string;
+  actions: PermissionAction[];
+}
+
+export interface PermissionModule {
+  key: string;
+  label: string;
+  actions?: PermissionAction[];
+  submenus?: PermissionSubmenu[];
+}
+
 export interface AdminUser {
   id: number;
   name: string;
@@ -123,20 +158,34 @@ export interface AdminUser {
   username: string;
   roleId: number;
   role?: Role;
+  departmentId?: number | null;
+  department?: Department | null;
   status: UserStatus;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface TaskManager {
+  id: number;
+  name: string;
+  username: string;
+  mobile: string;
+  status: UserStatus;
+  assignmentCount?: number;
+  incompleteTaskCount?: number;
+  canDelete?: boolean;
+  createdAt?: string;
 }
 
 export interface Employee {
   id: number;
   employeeCode: string;
   name: string;
-  email: string;
   mobile: string;
-  department?: string | null;
-  designation?: string | null;
-  username: string;
+  gender?: Gender;
+  photoPath?: string | null;
+  joiningDate?: string | null;
+  username?: string;
   status: UserStatus;
   salaryType?: SalaryType;
   salaryAmount?: number;
@@ -216,8 +265,6 @@ export interface Customer {
   customerCode?: string;
   customerName: string;
   companyName?: string | null;
-  contactPerson?: string | null;
-  mobile: string;
   email?: string | null;
   billingAddress?: string | null;
   shippingAddress?: string | null;
@@ -237,10 +284,25 @@ export interface JobWorkType {
   canDelete?: boolean;
 }
 
+export interface JobTypeOption {
+  id: number;
+  jobTypeId: number;
+  label: string;
+  sequence: number;
+}
+
+export interface JobType {
+  id: number;
+  name: string;
+  options?: JobTypeOption[];
+}
+
 export interface TaskAssignee {
   assignmentId: number;
-  employeeId: number;
+  employeeId?: number;
   employee?: Employee | null;
+  taskManagerId?: number;
+  taskManager?: TaskManager | null;
   status: JobWorkTaskStatus;
   startedAt?: string | null;
   completedAt?: string | null;
@@ -255,6 +317,8 @@ export interface JobWorkTask {
   sequence: number;
   assignedEmployeeId?: number | null;
   assignedEmployeeIds?: number[];
+  assignedTaskManagerId?: number | null;
+  assignedTaskManagerIds?: number[];
   status: JobWorkTaskStatus;
   myStatus?: JobWorkTaskStatus;
   quantity?: number | null;
@@ -267,6 +331,8 @@ export interface JobWorkTask {
   jobWorkType?: JobWorkType;
   assignedEmployee?: Employee | null;
   assignedEmployees?: Employee[];
+  assignedTaskManager?: TaskManager | null;
+  assignedTaskManagers?: TaskManager[];
   assignees?: TaskAssignee[];
 }
 
@@ -278,22 +344,46 @@ export interface JobAttachment {
   uploadedAt?: string;
 }
 
+export interface JobOptionValue {
+  id: number;
+  jobId: number;
+  jobTypeId?: number | null;
+  jobTypeOptionId?: number | null;
+  label: string;
+  value: string;
+  sequence: number;
+}
+
+export interface JobTypeOnJob {
+  linkId?: number;
+  id: number;
+  name: string;
+  sequence: number;
+  options?: JobTypeOption[];
+  optionValues?: JobOptionValue[];
+}
+
 export interface Job {
   id: number;
   jobNumber: string;
   customerId: number;
   customer?: Customer;
+  jobTypeId?: number | null;
+  jobType?: JobType | null;
+  jobTypes?: JobTypeOnJob[];
   title: string;
   description?: string | null;
   quantity: number;
   specifications?: string | null;
   priority: JobPriority;
+  createdAt?: string;
   startDate?: string | null;
   dueDate?: string | null;
   status: JobStatus;
   progress?: number;
   assignedTaskCount?: number;
   canDelete?: boolean;
+  optionValues?: JobOptionValue[];
   workTasks?: JobWorkTask[];
   attachments?: JobAttachment[];
   attachmentSummary?: {
@@ -305,19 +395,34 @@ export interface Job {
 export interface AdminDashboardStats {
   totalJobs: number;
   jobsByStatus: { status: JobStatus; count: number }[];
-  totalEmployees: number;
   totalCustomers: number;
+  totalTaskManagers?: number;
+  totalEmployees?: number;
+  pendingJobs?: number;
+  inProgressJobs?: number;
+  completedJobs?: number;
   overdueJobs: number;
-  employeeWisePending: { employeeId: number; pending: number }[];
+  workTypesByStatus?: { status: JobWorkTaskStatus; count: number }[];
+  pendingWorkTypes?: number;
+  inProgressWorkTypes?: number;
+  completedWorkTypes?: number;
+  employeeWisePending?: { employeeId: number; pending: number }[];
   jobWiseProgress: {
     jobId: number;
     jobNumber: string;
     title: string;
+    customerName?: string | null;
+    companyName?: string | null;
+    status?: JobStatus;
     progress: number;
   }[];
 }
 
 export interface EmployeeDashboardStats {
+  workByStatus: { status: JobWorkTaskStatus; count: number }[];
+}
+
+export interface TaskManagerDashboardStats {
   workByStatus: { status: JobWorkTaskStatus; count: number }[];
 }
 

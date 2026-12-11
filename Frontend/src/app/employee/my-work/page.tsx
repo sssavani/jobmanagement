@@ -37,7 +37,7 @@ export default function MyWorkPage() {
   return (
     <>
       <PageHeader title="My assigned work" subtitle="Open tasks on the shop floor" />
-      <Form
+      <Form autoComplete="off"
         className="row g-2 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

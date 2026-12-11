@@ -128,9 +128,9 @@ export function ExpenseForm({
   return (
     <Card className="border-0 shadow-sm">
       <Card.Body>
-        <Form onSubmit={form.handleSubmit(save)}>
-          <div className="row g-3">
-            <div className="col-md-6">
+        <Form autoComplete="off" onSubmit={form.handleSubmit(save)}>
+          <div className="d-flex flex-column gap-3">
+            <div>
               <Form.Label>Title</Form.Label>
               <Form.Control
                 {...form.register('title')}
@@ -140,7 +140,7 @@ export function ExpenseForm({
                 {form.formState.errors.title?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Date</Form.Label>
               <Form.Control
                 type="date"
@@ -151,7 +151,7 @@ export function ExpenseForm({
                 {form.formState.errors.expenseDate?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Category</Form.Label>
               <Form.Select
                 {...form.register('category')}
@@ -169,7 +169,7 @@ export function ExpenseForm({
               </Form.Control.Feedback>
             </div>
             {showEmployeeField ? (
-              <div className="col-md-6">
+              <div>
                 <Form.Label>Employee</Form.Label>
                 <Form.Select
                   {...form.register('employeeId', { valueAsNumber: true })}
@@ -187,7 +187,7 @@ export function ExpenseForm({
                 </Form.Control.Feedback>
               </div>
             ) : null}
-            <div className="col-md-6">
+            <div>
               <Form.Label>Job (optional)</Form.Label>
               <Form.Select
                 {...form.register('jobId', {
@@ -206,7 +206,7 @@ export function ExpenseForm({
               </Form.Select>
             </div>
             {isEdit && !hideEmployee ? (
-              <div className="col-md-6">
+              <div>
                 <Form.Label>Status</Form.Label>
                 <Form.Select {...form.register('status')}>
                   {ADMIN_STATUSES.map((s) => (
@@ -217,7 +217,7 @@ export function ExpenseForm({
                 </Form.Select>
               </div>
             ) : null}
-            <div className="col-md-6">
+            <div>
               <Form.Label>Expense amount</Form.Label>
               <Form.Control
                 type="number"
@@ -230,7 +230,7 @@ export function ExpenseForm({
                 {form.formState.errors.expenseAmount?.message}
               </Form.Control.Feedback>
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Receipt upload</Form.Label>
               <Form.Control
                 type="file"
@@ -246,7 +246,7 @@ export function ExpenseForm({
                 </Form.Text>
               ) : null}
             </div>
-            <div className="col-md-6">
+            <div>
               <Form.Label>Expense summary</Form.Label>
               <Form.Control as="textarea" rows={3} {...form.register('summary')} />
             </div>

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -9,8 +10,10 @@ import {
   buildPaginatedResult,
   PaginatedResult,
 } from '../../common/dto/pagination.dto.js';
+import { UserRole } from '../../common/enums/index.js';
 import { UsernameUniquenessService } from '../../common/services/username-uniqueness.service.js';
 import { hashPassword } from '../../common/utils/password.util.js';
+import { Role } from '../roles/entities/role.entity.js';
 import { AdminUser } from './entities/admin-user.entity.js';
 import { CreateAdminUserDto } from './dto/create-admin-user.dto.js';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto.js';
@@ -21,8 +24,26 @@ export class AdminUsersService {
   constructor(
     @InjectRepository(AdminUser)
     private readonly repo: Repository<AdminUser>,
+    @InjectRepository(Role)
+    private readonly roleRepo: Repository<Role>,
     private readonly usernameUniqueness: UsernameUniquenessService,
   ) {}
+
+  private async assertDepartmentForRole(
+    roleId: number,
+    departmentId?: number | null,
+  ) {
+    const role = await this.roleRepo.findOne({ where: { id: roleId } });
+    if (!role) throw new BadRequestException('Invalid role');
+    if (role.name === UserRole.SUPER_ADMIN) {
+      return;
+    }
+    if (role.name === UserRole.ADMIN && !departmentId) {
+      throw new BadRequestException(
+        'Department is required for Admin users',
+      );
+    }
+  }
 
   async findAll(
     query: AdminUserQueryDto,
@@ -36,7 +57,8 @@ export class AdminUsersService {
 
     const qb = this.repo
       .createQueryBuilder('admin')
-      .leftJoinAndSelect('admin.role', 'role');
+      .leftJoinAndSelect('admin.role', 'role')
+      .leftJoinAndSelect('admin.department', 'department');
 
     if (query.status) {
       qb.andWhere('admin.status = :status', { status: query.status });
@@ -62,7 +84,7 @@ export class AdminUsersService {
   async findOne(id: number): Promise<AdminUser> {
     const user = await this.repo.findOne({
       where: { id },
-      relations: { role: true },
+      relations: { role: true, department: true },
     });
     if (!user) throw new NotFoundException('Admin user not found');
     return user;
@@ -77,10 +99,15 @@ export class AdminUsersService {
       throw new ConflictException('Email already exists');
     }
 
+    await this.assertDepartmentForRole(dto.roleId, dto.departmentId);
+
     const { password, ...rest } = dto;
+    const role = await this.roleRepo.findOne({ where: { id: dto.roleId } });
     const entity = this.repo.create({
       ...rest,
       username,
+      departmentId:
+        role?.name === UserRole.SUPER_ADMIN ? null : (dto.departmentId ?? null),
       passwordHash: await hashPassword(password),
     });
     const saved = await this.repo.save(entity);
@@ -107,7 +134,18 @@ export class AdminUsersService {
       if (dup) throw new ConflictException('Email already exists');
     }
 
+    const nextRoleId = dto.roleId ?? user.roleId;
+    const nextDeptId =
+      dto.departmentId !== undefined ? dto.departmentId : user.departmentId;
+    await this.assertDepartmentForRole(nextRoleId, nextDeptId);
+
     Object.assign(user, rest);
+    const role = await this.roleRepo.findOne({ where: { id: nextRoleId } });
+    if (role?.name === UserRole.SUPER_ADMIN) {
+      user.departmentId = null;
+    } else if (dto.departmentId !== undefined) {
+      user.departmentId = dto.departmentId;
+    }
     if (password) {
       user.passwordHash = await hashPassword(password);
     }

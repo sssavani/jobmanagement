@@ -25,12 +25,12 @@ function EditAdminUserContent() {
   const router = useRouter();
   const params = useParams();
   const id = Number(params.id);
-  const { isSuperAdmin } = useAuth();
+  const { can } = useAuth();
   const [user, setUser] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isSuperAdmin || !id) {
+    if (!can('admin_users.update') || !id) {
       setLoading(false);
       return;
     }
@@ -44,10 +44,15 @@ function EditAdminUserContent() {
         setLoading(false);
       }
     })();
-  }, [id, isSuperAdmin, router]);
+  }, [id, can, router]);
 
-  if (!isSuperAdmin) {
-    return <PageHeader title="Access denied" subtitle="Super Admin role required" />;
+  if (!can('admin_users.update')) {
+    return (
+      <PageHeader
+        title="Access denied"
+        subtitle="You do not have permission to update admin users"
+      />
+    );
   }
 
   const onSubmit = async (values: AdminUserFormValues) => {
@@ -83,6 +88,7 @@ function EditAdminUserContent() {
           password: '',
           confirmPassword: '',
           roleId: user.roleId,
+          departmentId: user.departmentId ?? undefined,
           status: user.status,
         }}
         onSubmit={onSubmit}

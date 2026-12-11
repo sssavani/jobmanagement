@@ -12,14 +12,9 @@ export class Customer extends BaseEntity {
   @Column({ name: 'customer_name', type: 'varchar', length: 200 })
   customerName: string;
 
+  @Index({ unique: true })
   @Column({ name: 'company_name', type: 'varchar', length: 200, nullable: true })
   companyName?: string | null;
-
-  @Column({ name: 'contact_person', type: 'varchar', length: 150, nullable: true })
-  contactPerson?: string | null;
-
-  @Column({ type: 'varchar', length: 20 })
-  mobile: string;
 
   @Column({ type: 'varchar', length: 150, nullable: true })
   email?: string | null;

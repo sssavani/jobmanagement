@@ -1,22 +1,18 @@
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Not, Repository } from 'typeorm';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { Repository } from 'typeorm';
 import {
   buildPaginatedResult,
   PaginatedResult,
 } from '../../common/dto/pagination.dto.js';
-import { JobWorkTaskStatus } from '../../common/enums/index.js';
-import { UsernameUniquenessService } from '../../common/services/username-uniqueness.service.js';
-import {
-  generateEmployeeCode,
-} from '../../common/utils/code-generator.util.js';
-import { hashPassword } from '../../common/utils/password.util.js';
-import { JobWorkTask } from '../job-work-tasks/entities/job-work-task.entity.js';
+import { generateEmployeeCode } from '../../common/utils/code-generator.util.js';
 import { Employee } from './entities/employee.entity.js';
 import { CreateEmployeeDto } from './dto/create-employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update-employee.dto.js';
@@ -27,9 +23,7 @@ export class EmployeesService {
   constructor(
     @InjectRepository(Employee)
     private readonly repo: Repository<Employee>,
-    @InjectRepository(JobWorkTask)
-    private readonly taskRepo: Repository<JobWorkTask>,
-    private readonly usernameUniqueness: UsernameUniquenessService,
+    private readonly config: ConfigService,
   ) {}
 
   private stripSalaryFields<T extends Employee>(
@@ -60,7 +54,7 @@ export class EmployeesService {
     }
     if (query.search) {
       qb.andWhere(
-        '(emp.name LIKE :s OR emp.email LIKE :s OR emp.employeeCode LIKE :s OR emp.username LIKE :s)',
+        '(emp.name LIKE :s OR emp.employeeCode LIKE :s OR emp.mobile LIKE :s)',
         { s: `%${query.search}%` },
       );
     }
@@ -69,82 +63,36 @@ export class EmployeesService {
       .take(limit);
 
     const [data, total] = await qb.getManyAndCount();
-
-    if (!data.length) {
-      return buildPaginatedResult(data, total, page, limit);
-    }
-
-    const incompleteCounts = await this.taskRepo
-      .createQueryBuilder('t')
-      .select('t.assigned_employee_id', 'employeeId')
-      .addSelect('COUNT(*)', 'cnt')
-      .where('t.assigned_employee_id IN (:...ids)', {
-        ids: data.map((e) => e.id),
-      })
-      .andWhere('t.status != :completed', {
-        completed: JobWorkTaskStatus.COMPLETED,
-      })
-      .groupBy('t.assigned_employee_id')
-      .getRawMany<{ employeeId: string; cnt: string }>();
-
-    const incompleteMap = new Map(
-      incompleteCounts.map((r) => [Number(r.employeeId), Number(r.cnt)]),
-    );
-
-    const withFlags = data.map((emp) => {
-      const incompleteTaskCount = incompleteMap.get(emp.id) ?? 0;
-      return this.stripSalaryFields(
+    const withFlags = data.map((emp) =>
+      this.stripSalaryFields(
         Object.assign(emp, {
-          incompleteTaskCount,
-          canDelete: incompleteTaskCount === 0,
+          incompleteTaskCount: 0,
+          canDelete: true,
         }),
         includeSalary,
-      );
-    });
+      ),
+    );
 
     return buildPaginatedResult(withFlags, total, page, limit);
   }
 
-  async findOne(
-    id: number,
-    includeSalary = false,
-  ): Promise<Employee & { assignmentSummary?: object }> {
+  async findOne(id: number, includeSalary = false): Promise<Employee> {
     const emp = await this.repo.findOne({ where: { id } });
     if (!emp) throw new NotFoundException('Employee not found');
-
-    const currentAssignments = await this.taskRepo.find({
-      where: { assignedEmployeeId: id },
-      relations: { job: true, jobWorkType: true },
-      order: { updatedAt: 'DESC' },
-      take: 20,
-    });
-
-    return this.stripSalaryFields(
-      Object.assign(emp, {
-        currentAssignments,
-        assignmentCount: currentAssignments.length,
-      }),
-      includeSalary,
-    );
+    return this.stripSalaryFields(emp, includeSalary);
   }
 
   async create(
     dto: CreateEmployeeDto,
     includeSalary = false,
   ): Promise<Employee> {
-    const username = dto.username.trim();
-    await this.usernameUniqueness.assertAvailable(username);
-
-    const emailDup = await this.repo.findOne({ where: { email: dto.email } });
-    if (emailDup) throw new ConflictException('Email already exists');
-
-    const { password, salaryType, salaryAmount, ...rest } = dto;
+    const { salaryType, salaryAmount, ...rest } = dto;
     const employeeCode = await generateEmployeeCode(this.repo);
     const entity = this.repo.create({
       ...rest,
-      username,
       employeeCode,
-      passwordHash: await hashPassword(password),
+      username: null,
+      passwordHash: null,
       ...(includeSalary
         ? {
             ...(salaryType !== undefined ? { salaryType } : {}),
@@ -165,54 +113,63 @@ export class EmployeesService {
     const emp = await this.repo.findOne({ where: { id } });
     if (!emp) throw new NotFoundException('Employee not found');
 
-    const { password, username, salaryType, salaryAmount, ...rest } = dto;
-
-    if (username !== undefined) {
-      const nextUsername = username.trim();
-      if (nextUsername.toLowerCase() !== emp.username.toLowerCase()) {
-        await this.usernameUniqueness.assertAvailable(nextUsername, {
-          type: 'employee',
-          id,
-        });
-      }
-      emp.username = nextUsername;
-    }
-
-    if (dto.email && dto.email !== emp.email) {
-      const dup = await this.repo.findOne({ where: { email: dto.email } });
-      if (dup) throw new ConflictException('Email already exists');
-    }
+    const { salaryType, salaryAmount, ...rest } = dto;
 
     Object.assign(emp, rest);
     if (includeSalary) {
       if (salaryType !== undefined) emp.salaryType = salaryType;
       if (salaryAmount !== undefined) emp.salaryAmount = salaryAmount;
     }
-    if (password) {
-      emp.passwordHash = await hashPassword(password);
-    }
+    emp.username = null;
+    emp.passwordHash = null;
     await this.repo.save(emp);
     const updated = await this.repo.findOneOrFail({ where: { id } });
     return this.stripSalaryFields(updated, includeSalary);
   }
 
-  async remove(id: number): Promise<{ success: boolean }> {
+  async uploadPhoto(
+    id: number,
+    file: Express.Multer.File,
+    includeSalary = false,
+  ): Promise<Employee> {
+    if (!file) {
+      throw new BadRequestException('Photo file is required');
+    }
+    if (!file.mimetype?.startsWith('image/')) {
+      throw new BadRequestException('Only image files are allowed');
+    }
+
     const emp = await this.repo.findOne({ where: { id } });
     if (!emp) throw new NotFoundException('Employee not found');
 
-    const incompleteTaskCount = await this.taskRepo.count({
-      where: {
-        assignedEmployeeId: id,
-        status: Not(In([JobWorkTaskStatus.COMPLETED])),
-      },
-    });
+    const basePath =
+      this.config.get<string>('storage.localPath') ?? './uploads';
+    const empDir = path.join(basePath, 'employees', String(id));
+    await mkdir(empDir, { recursive: true });
 
-    if (incompleteTaskCount > 0) {
-      throw new BadRequestException(
-        `Cannot delete employee "${emp.name}" because they have ${incompleteTaskCount} incomplete assigned task(s). Complete or reassign those tasks first.`,
-      );
+    const safeName = `${Date.now()}-${file.originalname.replace(/[^\w.\-]+/g, '_')}`;
+    const absolutePath = path.join(empDir, safeName);
+    await writeFile(absolutePath, file.buffer);
+
+    if (emp.photoPath) {
+      const previous = path.join(basePath, emp.photoPath);
+      try {
+        await unlink(previous);
+      } catch {
+        // ignore missing previous file
+      }
     }
 
+    emp.photoPath = path
+      .join('employees', String(id), safeName)
+      .replace(/\\/g, '/');
+    await this.repo.save(emp);
+    return this.findOne(id, includeSalary);
+  }
+
+  async remove(id: number): Promise<{ success: boolean }> {
+    const emp = await this.repo.findOne({ where: { id } });
+    if (!emp) throw new NotFoundException('Employee not found');
     await this.repo.softRemove(emp);
     return { success: true };
   }

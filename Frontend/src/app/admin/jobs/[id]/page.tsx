@@ -17,6 +17,7 @@ import { uploadJobAttachment } from '@/lib/api/attachments';
 import { deleteStockMovement, fetchJobStock } from '@/lib/api/stock';
 import type { Job, JobStock, JobWorkTask, StockMovement } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
+import { JobTypesDetailCard } from '@/components/jobs/JobTypesDetailCard';
 import { formatCustomerLabel } from '@/lib/formatCustomer';
 import { format } from 'date-fns';
 
@@ -119,8 +120,22 @@ function JobDetailContent() {
         <ColCard title="Priority">
           <StatusBadge status={job.priority} />
         </ColCard>
-        <ColCard title="Due date">{job.dueDate ?? '—'}</ColCard>
+        <ColCard title="Created">
+          {job.createdAt
+            ? format(new Date(job.createdAt), 'dd MMM yyyy HH:mm')
+            : '—'}
+        </ColCard>
+        <ColCard title="Start date">
+          {job.startDate
+            ? format(new Date(job.startDate), 'dd MMM yyyy')
+            : '—'}
+        </ColCard>
+        <ColCard title="Due date">
+          {job.dueDate ? format(new Date(job.dueDate), 'dd MMM yyyy') : '—'}
+        </ColCard>
       </div>
+
+      <JobTypesDetailCard job={job} />
 
       <Card className="border-0 shadow-sm mb-4">
         <Card.Header className="bg-white fw-semibold">Work tasks</Card.Header>
@@ -293,7 +308,7 @@ function JobDetailContent() {
 
 function ColCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="col-md-4">
+    <div className="col-md-4 col-lg">
       <Card className="border-0 shadow-sm h-100">
         <Card.Body>
           <div className="text-muted small text-uppercase">{title}</div>

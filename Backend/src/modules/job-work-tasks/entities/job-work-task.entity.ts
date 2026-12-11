@@ -9,7 +9,7 @@ import {
 } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity.js';
 import { JobWorkTaskStatus } from '../../../common/enums/index.js';
-import type { Employee } from '../../employees/entities/employee.entity.js';
+import type { TaskManager } from '../../task-managers/entities/task-manager.entity.js';
 import { JobWorkType } from '../../job-work-types/entities/job-work-type.entity.js';
 import type { Job } from '../../jobs/entities/job.entity.js';
 import { JobWorkAssignment } from './job-work-assignment.entity.js';
@@ -35,15 +35,15 @@ export class JobWorkTask extends BaseEntity {
   @Column({ type: 'int', default: 0 })
   sequence: number;
 
-  @Column({ name: 'assigned_employee_id', type: 'int', nullable: true })
-  assignedEmployeeId?: number | null;
+  @Column({ name: 'assigned_task_manager_id', type: 'int', nullable: true })
+  assignedTaskManagerId?: number | null;
 
-  @ManyToOne('Employee', 'assignedTasks', {
+  @ManyToOne('TaskManager', 'assignedTasks', {
     nullable: true,
     eager: true,
   })
-  @JoinColumn({ name: 'assigned_employee_id' })
-  assignedEmployee?: Relation<Employee> | null;
+  @JoinColumn({ name: 'assigned_task_manager_id' })
+  assignedTaskManager?: Relation<TaskManager> | null;
 
   @Column({
     type: 'enum',

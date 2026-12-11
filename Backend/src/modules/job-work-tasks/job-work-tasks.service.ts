@@ -1,8 +1,10 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
@@ -12,8 +14,9 @@ import {
   NotificationType,
   UserStatus,
 } from '../../common/enums/index.js';
-import { Employee } from '../employees/entities/employee.entity.js';
+import { TaskManager } from '../task-managers/entities/task-manager.entity.js';
 import { Job } from '../jobs/entities/job.entity.js';
+import { JobsService } from '../jobs/jobs.service.js';
 import { JobWorkType } from '../job-work-types/entities/job-work-type.entity.js';
 import type { AuthUserPayload } from '../auth/interfaces/auth-user.interface.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -29,8 +32,8 @@ import { EmployeeTaskStatusDto } from './dto/employee-status.dto.js';
 
 export type TaskAssigneeStatus = {
   assignmentId: number;
-  employeeId: number;
-  employee?: Employee | null;
+  taskManagerId: number;
+  taskManager?: TaskManager | null;
   status: JobWorkTaskStatus;
   startedAt?: Date | null;
   completedAt?: Date | null;
@@ -39,8 +42,8 @@ export type TaskAssigneeStatus = {
 };
 
 export type JobWorkTaskWithAssignees = JobWorkTask & {
-  assignedEmployees: Employee[];
-  assignedEmployeeIds: number[];
+  assignedTaskManagers: TaskManager[];
+  assignedTaskManagerIds: number[];
   assignees: TaskAssigneeStatus[];
   myStatus?: JobWorkTaskStatus;
 };
@@ -57,10 +60,12 @@ export class JobWorkTasksService {
     private readonly assignmentRepo: Repository<JobWorkAssignment>,
     @InjectRepository(JobWorkStatusHistory)
     private readonly historyRepo: Repository<JobWorkStatusHistory>,
-    @InjectRepository(Employee)
-    private readonly employeeRepo: Repository<Employee>,
+    @InjectRepository(TaskManager)
+    private readonly taskManagerRepo: Repository<TaskManager>,
     private readonly jobStatusSync: JobStatusSyncService,
     private readonly notifications: NotificationsService,
+    @Inject(forwardRef(() => JobsService))
+    private readonly jobsService: JobsService,
   ) {}
 
   async listByJob(jobId: number): Promise<JobWorkTaskWithAssignees[]> {
@@ -69,8 +74,8 @@ export class JobWorkTasksService {
       where: { jobId },
       relations: {
         jobWorkType: true,
-        assignedEmployee: true,
-        assignments: { employee: true },
+        assignedTaskManager: true,
+        assignments: { taskManager: true },
       },
       order: { sequence: 'ASC' },
     });
@@ -106,8 +111,8 @@ export class JobWorkTasksService {
       relations: {
         job: true,
         jobWorkType: true,
-        assignedEmployee: true,
-        assignments: { employee: true },
+        assignedTaskManager: true,
+        assignments: { taskManager: true },
       },
     });
     if (!task) throw new NotFoundException('Work task not found');
@@ -125,31 +130,36 @@ export class JobWorkTasksService {
     dto: AssignWorkTaskDto,
     admin: AuthUserPayload,
   ): Promise<JobWorkTaskWithAssignees> {
-    return this.assignEmployees(
+    return this.assignTaskManagers(
       taskId,
-      { employeeIds: [dto.employeeId], remarks: dto.remarks },
+      { taskManagerIds: [dto.taskManagerId], remarks: dto.remarks },
       admin,
     );
   }
 
-  async assignEmployees(
+  async assignTaskManagers(
     taskId: number,
     dto: AssignManyWorkTaskDto,
     admin: AuthUserPayload,
   ): Promise<JobWorkTaskWithAssignees> {
     const task = await this.findOne(taskId);
     const job = await this.ensureJob(task.jobId);
-    const employeeIds = [...new Set(dto.employeeIds.map((id) => Number(id)))].filter(
-      (id) => Number.isInteger(id) && id > 0,
-    );
+    const rawIds = Array.isArray(dto.taskManagerIds)
+      ? dto.taskManagerIds
+      : dto.taskManagerIds != null
+        ? [dto.taskManagerIds]
+        : [];
+    const taskManagerIds = [
+      ...new Set(rawIds.map((id) => Number(id))),
+    ].filter((id) => Number.isInteger(id) && id > 0);
 
-    if (employeeIds.length) {
-      const employees = await this.employeeRepo.find({
-        where: { id: In(employeeIds), status: UserStatus.ACTIVE },
+    if (taskManagerIds.length) {
+      const managers = await this.taskManagerRepo.find({
+        where: { id: In(taskManagerIds), status: UserStatus.ACTIVE },
       });
-      if (employees.length !== employeeIds.length) {
+      if (managers.length !== taskManagerIds.length) {
         throw new BadRequestException(
-          'One or more employees are missing or inactive',
+          'One or more task managers are missing or inactive',
         );
       }
     }
@@ -157,20 +167,22 @@ export class JobWorkTasksService {
     const active = await this.assignmentRepo.find({
       where: { jobWorkTaskId: taskId, unassignedAt: IsNull() },
     });
-    const currentIds = active.map((a) => a.employeeId);
-    const toRemove = active.filter((a) => !employeeIds.includes(a.employeeId));
-    const toAdd = employeeIds.filter((id) => !currentIds.includes(id));
+    const currentIds = active.map((a) => a.taskManagerId);
+    const toRemove = active.filter(
+      (a) => !taskManagerIds.includes(a.taskManagerId),
+    );
+    const toAdd = taskManagerIds.filter((id) => !currentIds.includes(id));
 
     for (const row of toRemove) {
       row.unassignedAt = new Date();
       await this.assignmentRepo.save(row);
     }
 
-    for (const employeeId of toAdd) {
+    for (const taskManagerId of toAdd) {
       await this.assignmentRepo.save(
         this.assignmentRepo.create({
           jobWorkTaskId: task.id,
-          employeeId,
+          taskManagerId,
           assignedById: admin.sub,
           assignedAt: new Date(),
           status: JobWorkTaskStatus.PENDING,
@@ -178,8 +190,8 @@ export class JobWorkTasksService {
         }),
       );
       await this.notifications.create({
-        userId: employeeId,
-        userType: AuthUserType.EMPLOYEE,
+        userId: taskManagerId,
+        userType: AuthUserType.TASK_MANAGER,
         jobId: job.id,
         jobWorkTaskId: task.id,
         title: 'New work assignment',
@@ -188,13 +200,12 @@ export class JobWorkTasksService {
       });
     }
 
-    const primaryId = employeeIds[0] ?? null;
-    const primary = primaryId
-      ? await this.employeeRepo.findOne({ where: { id: primaryId } })
-      : null;
-    task.assignedEmployeeId = primaryId;
-    task.assignedEmployee = primary;
-    await this.taskRepo.save(task);
+    const primaryId = taskManagerIds[0] ?? null;
+    // Update scalar FK only — avoid saving the loaded `assignments` relation,
+    // which can soft-delete newly inserted rows.
+    await this.taskRepo.update(task.id, {
+      assignedTaskManagerId: primaryId,
+    });
 
     await this.syncTaskStatusFromAssignees(task.id);
     await this.jobStatusSync.syncJobStatus(job.id);
@@ -206,9 +217,9 @@ export class JobWorkTasksService {
     dto: AssignWorkTaskDto,
     admin: AuthUserPayload,
   ): Promise<JobWorkTaskWithAssignees> {
-    return this.assignEmployees(
+    return this.assignTaskManagers(
       taskId,
-      { employeeIds: [dto.employeeId], remarks: dto.remarks },
+      { taskManagerIds: [dto.taskManagerId], remarks: dto.remarks },
       admin,
     );
   }
@@ -217,7 +228,7 @@ export class JobWorkTasksService {
     await this.findOne(taskId);
     return this.assignmentRepo.find({
       where: { jobWorkTaskId: taskId },
-      relations: { employee: true, assignedBy: true },
+      relations: { taskManager: true, assignedBy: true },
       order: { assignedAt: 'DESC' },
     });
   }
@@ -247,26 +258,43 @@ export class JobWorkTasksService {
       await this.assignmentRepo.save(row);
     }
 
-    await this.writeHistory(task, old, JobWorkTaskStatus.PENDING, admin, 'Reopened by admin');
+    await this.writeHistory(
+      task,
+      old,
+      JobWorkTaskStatus.PENDING,
+      admin,
+      'Reopened by admin',
+    );
     await this.jobStatusSync.syncJobStatus(task.jobId);
     return this.findOne(taskId);
   }
 
-  async updateEmployeeTaskStatus(
+  async updateTaskManagerTaskStatus(
     taskId: number,
     dto: EmployeeTaskStatusDto,
     user: AuthUserPayload,
   ): Promise<JobWorkTaskWithAssignees> {
+    const userId = Number(user.sub);
     const task = await this.findOne(taskId);
-    const assignment = await this.getActiveAssignment(task.id, user.sub);
-    if (!assignment && task.assignedEmployeeId !== user.sub) {
-      throw new ForbiddenException('Not assigned to this task');
+    await this.assertTaskManagerAssigned(task.id, userId);
+
+    // Only this Task Manager's assignment row may change — never other TMs.
+    let assignment = await this.getActiveAssignment(task.id, userId);
+    if (!assignment) {
+      // Legacy single-assignee jobs: create a personal assignment for this TM.
+      assignment = await this.assignmentRepo.save(
+        this.assignmentRepo.create({
+          jobWorkTaskId: task.id,
+          taskManagerId: userId,
+          assignedAt: new Date(),
+          status: JobWorkTaskStatus.PENDING,
+        }),
+      );
     }
 
     const job = await this.ensureJob(task.jobId);
     const newStatus = dto.status;
-    const oldStatus =
-      assignment?.status ?? task.status ?? JobWorkTaskStatus.PENDING;
+    const oldStatus = assignment.status ?? JobWorkTaskStatus.PENDING;
 
     if (oldStatus === JobWorkTaskStatus.COMPLETED) {
       throw new BadRequestException('Completed tasks cannot be changed');
@@ -274,43 +302,32 @@ export class JobWorkTasksService {
 
     this.assertValidTransition(oldStatus, newStatus, dto.remarks);
 
-    if (assignment) {
-      assignment.status = newStatus;
-      if (newStatus === JobWorkTaskStatus.IN_PROGRESS && !assignment.startedAt) {
-        assignment.startedAt = new Date();
-      }
-      if (newStatus === JobWorkTaskStatus.COMPLETED) {
-        assignment.completedAt = new Date();
-      }
-      if (dto.remarks) assignment.remarks = dto.remarks;
-      await this.assignmentRepo.save(assignment);
-    } else {
-      // Legacy single-assignee row without assignment history
-      await this.assignmentRepo.save(
-        this.assignmentRepo.create({
-          jobWorkTaskId: task.id,
-          employeeId: user.sub,
-          assignedAt: new Date(),
-          status: newStatus,
-          startedAt:
-            newStatus === JobWorkTaskStatus.IN_PROGRESS ||
-            newStatus === JobWorkTaskStatus.COMPLETED
-              ? new Date()
-              : null,
-          completedAt:
-            newStatus === JobWorkTaskStatus.COMPLETED ? new Date() : null,
-          remarks: dto.remarks,
-        }),
-      );
+    assignment.status = newStatus;
+    if (newStatus === JobWorkTaskStatus.IN_PROGRESS && !assignment.startedAt) {
+      assignment.startedAt = new Date();
     }
+    if (newStatus === JobWorkTaskStatus.COMPLETED) {
+      assignment.completedAt = new Date();
+    }
+    if (dto.remarks) assignment.remarks = dto.remarks;
+    await this.assignmentRepo.save(assignment);
 
     await this.syncTaskStatusFromAssignees(task.id);
     await this.writeHistory(task, oldStatus, newStatus, user, dto.remarks);
     await this.jobStatusSync.syncJobStatus(job.id);
-    return this.withEmployeeView(await this.findOne(taskId), user.sub);
+    return this.withTaskManagerView(await this.findOne(taskId), userId);
   }
 
-  async findEmployeeWork(
+  /** @deprecated Use updateTaskManagerTaskStatus */
+  async updateEmployeeTaskStatus(
+    taskId: number,
+    dto: EmployeeTaskStatusDto,
+    user: AuthUserPayload,
+  ): Promise<JobWorkTaskWithAssignees> {
+    return this.updateTaskManagerTaskStatus(taskId, dto, user);
+  }
+
+  async findTaskManagerWork(
     userId: number,
     status?: JobWorkTaskStatus,
   ): Promise<JobWorkTaskWithAssignees[]> {
@@ -319,14 +336,14 @@ export class JobWorkTasksService {
       .leftJoinAndSelect('t.job', 'job')
       .leftJoinAndSelect('job.customer', 'customer')
       .leftJoinAndSelect('t.jobWorkType', 'jobWorkType')
-      .leftJoinAndSelect('t.assignedEmployee', 'assignedEmployee')
+      .leftJoinAndSelect('t.assignedTaskManager', 'assignedTaskManager')
       .leftJoinAndSelect('t.assignments', 'assignments')
-      .leftJoinAndSelect('assignments.employee', 'assignmentEmployee')
+      .leftJoinAndSelect('assignments.taskManager', 'assignmentTaskManager')
       .where(
-        `(t.assignedEmployeeId = :userId OR EXISTS (
+        `(t.assignedTaskManagerId = :userId OR EXISTS (
           SELECT 1 FROM job_work_assignments a
           WHERE a.job_work_task_id = t.id
-            AND a.employee_id = :userId
+            AND a.task_manager_id = :userId
             AND a.unassigned_at IS NULL
             AND a.deleted_at IS NULL
         ))`,
@@ -334,28 +351,88 @@ export class JobWorkTasksService {
       );
     qb.orderBy('t.updatedAt', 'DESC');
     const tasks = await qb.getMany();
-    const mapped = tasks.map((task) =>
-      this.withEmployeeView(this.withActiveAssignees(task), userId),
+    const withAssignees = tasks.map((task) => this.withActiveAssignees(task));
+    const enriched = await this.attachJobTypesToTasks(withAssignees);
+    const mapped = enriched.map((task) =>
+      this.withTaskManagerView(task, userId),
     );
     if (!status) return mapped;
     return mapped.filter((task) => (task.myStatus ?? task.status) === status);
   }
 
-  async findEmployeeWorkItem(
+  async findTaskManagerWorkItem(
     taskId: number,
     userId: number,
   ): Promise<JobWorkTaskWithAssignees> {
     const task = await this.findOne(taskId);
-    await this.assertEmployeeAssigned(task.id, userId);
-    return this.withEmployeeView(task, userId);
+    await this.assertTaskManagerAssigned(task.id, userId);
+    const [enriched] = await this.attachJobTypesToTasks([task]);
+    return this.withTaskManagerView(enriched, userId);
+  }
+
+  private async attachJobTypesToTasks(
+    tasks: JobWorkTaskWithAssignees[],
+  ): Promise<JobWorkTaskWithAssignees[]> {
+    const jobIds = [
+      ...new Set(
+        tasks
+          .map((task) => task.jobId)
+          .filter((id): id is number => Number.isInteger(id) && id > 0),
+      ),
+    ];
+    if (!jobIds.length) return tasks;
+
+    const jobMap = new Map<number, Awaited<ReturnType<JobsService['findOne']>>>();
+    await Promise.all(
+      jobIds.map(async (jobId) => {
+        try {
+          jobMap.set(jobId, await this.jobsService.findOne(jobId));
+        } catch {
+          // Job may be missing; leave task.job as-is.
+        }
+      }),
+    );
+
+    return tasks.map((task) => {
+      const fullJob = jobMap.get(task.jobId);
+      if (!fullJob) return task;
+      const job = Object.assign(task.job ?? ({} as Job), {
+        id: fullJob.id,
+        jobNumber: fullJob.jobNumber,
+        title: fullJob.title,
+        description: fullJob.description,
+        customer: fullJob.customer ?? task.job?.customer,
+        jobTypeId: fullJob.jobTypeId,
+        jobType: fullJob.jobType,
+        jobTypes: fullJob.jobTypes,
+        optionValues: fullJob.optionValues,
+      });
+      return Object.assign(task, { job });
+    });
+  }
+
+  /** @deprecated Use findTaskManagerWork */
+  async findEmployeeWork(
+    userId: number,
+    status?: JobWorkTaskStatus,
+  ): Promise<JobWorkTaskWithAssignees[]> {
+    return this.findTaskManagerWork(userId, status);
+  }
+
+  /** @deprecated Use findTaskManagerWorkItem */
+  async findEmployeeWorkItem(
+    taskId: number,
+    userId: number,
+  ): Promise<JobWorkTaskWithAssignees> {
+    return this.findTaskManagerWorkItem(taskId, userId);
   }
 
   private withActiveAssignees(task: JobWorkTask): JobWorkTaskWithAssignees {
     const active = (task.assignments ?? []).filter((a) => !a.unassignedAt);
     const assignees: TaskAssigneeStatus[] = active.map((a) => ({
       assignmentId: a.id,
-      employeeId: a.employeeId,
-      employee: a.employee,
+      taskManagerId: a.taskManagerId,
+      taskManager: a.taskManager,
       status: a.status ?? JobWorkTaskStatus.PENDING,
       startedAt: a.startedAt,
       completedAt: a.completedAt,
@@ -365,13 +442,13 @@ export class JobWorkTasksService {
 
     if (
       !assignees.length &&
-      task.assignedEmployeeId &&
-      task.assignedEmployee
+      task.assignedTaskManagerId &&
+      task.assignedTaskManager
     ) {
       assignees.push({
         assignmentId: 0,
-        employeeId: task.assignedEmployeeId,
-        employee: task.assignedEmployee,
+        taskManagerId: task.assignedTaskManagerId,
+        taskManager: task.assignedTaskManager,
         status: task.status ?? JobWorkTaskStatus.PENDING,
         startedAt: task.startedAt,
         completedAt: task.completedAt,
@@ -382,23 +459,27 @@ export class JobWorkTasksService {
 
     return Object.assign(task, {
       assignees,
-      assignedEmployees: assignees
-        .map((a) => a.employee)
-        .filter((emp): emp is Employee => !!emp),
-      assignedEmployeeIds: assignees.map((a) => a.employeeId),
+      assignedTaskManagers: assignees
+        .map((a) => a.taskManager)
+        .filter((tm): tm is TaskManager => !!tm),
+      assignedTaskManagerIds: assignees.map((a) => a.taskManagerId),
     });
   }
 
-  private withEmployeeView(
+  private withTaskManagerView(
     task: JobWorkTaskWithAssignees,
     userId: number,
   ): JobWorkTaskWithAssignees {
-    const mine = task.assignees?.find((a) => a.employeeId === userId);
-    const myStatus = mine?.status ?? task.status;
+    const uid = Number(userId);
+    const mine = task.assignees?.find(
+      (a) => Number(a.taskManagerId) === uid,
+    );
+    // Prefer own assignment status only — do not fall back to overall task
+    // status (that reflects other Task Managers and would leak their progress).
+    const myStatus = mine?.status ?? JobWorkTaskStatus.PENDING;
     return Object.assign(task, {
       myStatus,
-      // Employee screens continue reading `status` as their own status
-      status: myStatus,
+      // Keep aggregate task.status for admin; portal UI should use myStatus.
     });
   }
 
@@ -429,10 +510,7 @@ export class JobWorkTasksService {
     }
 
     task.status = nextStatus;
-    if (
-      nextStatus === JobWorkTaskStatus.IN_PROGRESS &&
-      !task.startedAt
-    ) {
+    if (nextStatus === JobWorkTaskStatus.IN_PROGRESS && !task.startedAt) {
       task.startedAt = new Date();
     }
     if (nextStatus === JobWorkTaskStatus.COMPLETED) {
@@ -450,21 +528,22 @@ export class JobWorkTasksService {
     return this.assignmentRepo.findOne({
       where: {
         jobWorkTaskId: taskId,
-        employeeId: userId,
+        taskManagerId: Number(userId),
         unassignedAt: IsNull(),
       },
     });
   }
 
-  private async assertEmployeeAssigned(
+  private async assertTaskManagerAssigned(
     taskId: number,
     userId: number,
   ): Promise<void> {
-    const active = await this.getActiveAssignment(taskId, userId);
+    const uid = Number(userId);
+    const active = await this.getActiveAssignment(taskId, uid);
     if (active) return;
 
     const task = await this.taskRepo.findOne({ where: { id: taskId } });
-    if (task?.assignedEmployeeId === userId) return;
+    if (Number(task?.assignedTaskManagerId) === uid) return;
 
     throw new ForbiddenException('Not assigned to this task');
   }

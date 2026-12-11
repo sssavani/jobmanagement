@@ -80,7 +80,7 @@ export default function ExpenseReportPage() {
     <>
       <PageHeader title="Expense report" subtitle="Expenses by status, category, and employee" />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-3 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

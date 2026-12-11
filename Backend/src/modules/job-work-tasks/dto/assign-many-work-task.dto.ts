@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
@@ -8,13 +8,19 @@ import {
   IsString,
 } from 'class-validator';
 
+function toIdArray(value: unknown): number[] {
+  if (value == null || value === '') return [];
+  const list = Array.isArray(value) ? value : [value];
+  return list.map((item) => Number(item)).filter((id) => Number.isInteger(id) && id > 0);
+}
+
 export class AssignManyWorkTaskDto {
   @ApiProperty({ type: [Number], example: [1, 2] })
+  @Transform(({ value }) => toIdArray(value))
   @IsArray()
   @ArrayUnique()
-  @Type(() => Number)
   @IsInt({ each: true })
-  employeeIds: number[];
+  taskManagerIds: number[];
 
   @ApiPropertyOptional()
   @IsOptional()

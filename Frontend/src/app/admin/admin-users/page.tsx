@@ -20,7 +20,7 @@ import { getApiErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function AdminUsersPage() {
-  const { isSuperAdmin } = useAuth();
+  const { can } = useAuth();
   const [rows, setRows] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
@@ -45,8 +45,8 @@ export default function AdminUsersPage() {
   }, [page, search]);
 
   useEffect(() => {
-    if (isSuperAdmin) load();
-  }, [load, isSuperAdmin]);
+    if (can('admin_users.view')) load();
+  }, [load, can]);
 
   const toggleStatus = async (row: AdminUser) => {
     try {
@@ -60,9 +60,12 @@ export default function AdminUsersPage() {
     }
   };
 
-  if (!isSuperAdmin) {
+  if (!can('admin_users.view')) {
     return (
-      <PageHeader title="Access denied" subtitle="Super Admin role required" />
+      <PageHeader
+        title="Access denied"
+        subtitle="You do not have permission to view admin users"
+      />
     );
   }
 
@@ -72,10 +75,12 @@ export default function AdminUsersPage() {
         title="Admin Users"
         subtitle="Manage system administrators"
         actions={
-          <Link href="/admin/admin-users/new" className="btn btn-primary">
-            <i className="bi bi-plus-lg me-1" />
-            Add User
-          </Link>
+          can('admin_users.add') ? (
+            <Link href="/admin/admin-users/new" className="btn btn-primary">
+              <i className="bi bi-plus-lg me-1" />
+              Add User
+            </Link>
+          ) : null
         }
       />
       <div className="mb-3" style={{ maxWidth: 480 }}>
@@ -100,6 +105,11 @@ export default function AdminUsersPage() {
             { key: 'user', header: 'Username', render: (r) => r.username },
             { key: 'role', header: 'Role', render: (r) => r.role?.name ?? r.roleId },
             {
+              key: 'dept',
+              header: 'Department',
+              render: (r) => r.department?.name ?? '—',
+            },
+            {
               key: 'status',
               header: 'Status',
               render: (r) => <StatusBadge status={r.status} />,
@@ -108,27 +118,39 @@ export default function AdminUsersPage() {
               key: 'actions',
               header: '',
               render: (r) => (
-                <div className="d-flex gap-1 justify-content-end">
-                  <Link
-                    href={`/admin/admin-users/${r.id}/edit`}
-                    className="btn btn-sm btn-outline-primary"
-                  >
-                    Edit
-                  </Link>
-                  <Button size="sm" variant="outline-secondary" onClick={() => toggleStatus(r)}>
-                    {r.status === UserStatus.ACTIVE ? 'Deactivate' : 'Activate'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline-warning"
-                    onClick={() => {
-                      setResetId(r.id);
-                      setNewPassword('');
-                      setConfirmResetPassword('');
-                    }}
-                  >
-                    Reset pwd
-                  </Button>
+                <div className="d-flex gap-1 justify-content-end flex-wrap">
+                  {can('admin_users.update') ? (
+                    <Link
+                      href={`/admin/admin-users/${r.id}/edit`}
+                      className="btn btn-sm btn-outline-primary"
+                    >
+                      Edit
+                    </Link>
+                  ) : null}
+                  {can('admin_users.deactivate') ? (
+                    <Button
+                      size="sm"
+                      variant="outline-secondary"
+                      onClick={() => toggleStatus(r)}
+                    >
+                      {r.status === UserStatus.ACTIVE
+                        ? 'Deactivate'
+                        : 'Activate'}
+                    </Button>
+                  ) : null}
+                  {can('admin_users.reset_pwd') ? (
+                    <Button
+                      size="sm"
+                      variant="outline-warning"
+                      onClick={() => {
+                        setResetId(r.id);
+                        setNewPassword('');
+                        setConfirmResetPassword('');
+                      }}
+                    >
+                      Reset pwd
+                    </Button>
+                  ) : null}
                 </div>
               ),
             },

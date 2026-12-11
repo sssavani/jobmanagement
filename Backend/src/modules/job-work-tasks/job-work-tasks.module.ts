@@ -1,8 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Employee } from '../employees/entities/employee.entity.js';
+import { TaskManager } from '../task-managers/entities/task-manager.entity.js';
 import { Job } from '../jobs/entities/job.entity.js';
 import { JobWorkType } from '../job-work-types/entities/job-work-type.entity.js';
+import { JobsModule } from '../jobs/jobs.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { JobWorkAssignment } from './entities/job-work-assignment.entity.js';
 import { JobWorkStatusHistory } from './entities/job-work-status-history.entity.js';
@@ -19,9 +20,10 @@ import { JobWorkTasksService } from './job-work-tasks.service.js';
       JobWorkStatusHistory,
       Job,
       JobWorkType,
-      Employee,
+      TaskManager,
     ]),
     NotificationsModule,
+    forwardRef(() => JobsModule),
   ],
   controllers: [JobWorkTasksController],
   providers: [JobWorkTasksService, JobStatusSyncService],

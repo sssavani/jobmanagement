@@ -7,6 +7,7 @@ import { AdminSidebar } from './AdminSidebar';
 import { Topbar } from './Topbar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { getDashboardPath } from '@/lib/auth';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 export function AdminPortalShell({ children }: { children: React.ReactNode }) {
   const { user, loading, isAdmin } = useAuth();
@@ -30,7 +31,7 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
       <AdminSidebar className={sidebarOpen ? 'show' : ''} />
       <div className="portal-main">
         <Topbar
-          portalTitle="Featherfold"
+          portalTitle={<BrandMark />}
           onMenuToggle={() => setSidebarOpen((v) => !v)}
         />
         <main className="portal-content">

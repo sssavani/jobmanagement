@@ -66,7 +66,7 @@ export default function JobReportPage() {
     <>
       <PageHeader title="Job report" subtitle="Jobs by status, progress, and due date" />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-3 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();
@@ -107,7 +107,7 @@ export default function JobReportPage() {
           </Form.Select>
         </Col>
         <Col md={3}>
-          <Form.Label>Customer</Form.Label>
+          <Form.Label>Company Name</Form.Label>
           <Form.Select
             value={customerIdInput}
             onChange={(e) => setCustomerIdInput(Number(e.target.value))}
@@ -158,17 +158,17 @@ export default function JobReportPage() {
             rowKey={(r) => r.id}
             emptyTitle="No jobs found for these filters"
             columns={[
-              { key: 'job', header: 'Job', render: (r) => r.jobNumber },
-              { key: 'title', header: 'Title', render: (r) => r.title },
               {
                 key: 'customer',
-                header: 'Customer',
+                header: 'Company Name',
                 render: (r) =>
                   formatCustomerLabel({
                     customerName: r.customerName,
                     companyName: r.companyName,
                   }),
               },
+              { key: 'title', header: 'Title', render: (r) => r.title },
+              { key: 'job', header: 'Job', render: (r) => r.jobNumber },
               {
                 key: 'status',
                 header: 'Status',

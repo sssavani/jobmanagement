@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -35,7 +40,7 @@ export class CustomersService {
     }
     if (query.search) {
       qb.andWhere(
-        '(c.customerName LIKE :s OR c.customerCode LIKE :s OR c.companyName LIKE :s OR c.mobile LIKE :s OR c.username LIKE :s)',
+        '(c.customerName LIKE :s OR c.customerCode LIKE :s OR c.companyName LIKE :s OR c.username LIKE :s)',
         { s: `%${query.search}%` },
       );
     }
@@ -53,15 +58,44 @@ export class CustomersService {
     return c;
   }
 
+  private async assertUniqueCompanyName(
+    companyName: string,
+    excludeId?: number,
+  ) {
+    const normalized = companyName.trim();
+    if (!normalized) {
+      throw new BadRequestException('Company Name is required');
+    }
+    const qb = this.repo
+      .createQueryBuilder('c')
+      .withDeleted()
+      .where('LOWER(c.companyName) = LOWER(:companyName)', {
+        companyName: normalized,
+      });
+    if (excludeId) {
+      qb.andWhere('c.id != :excludeId', { excludeId });
+    }
+    const dup = await qb.getOne();
+    if (dup) {
+      throw new ConflictException('Company Name already exists');
+    }
+    return normalized;
+  }
+
   async create(dto: CreateCustomerDto): Promise<Customer> {
     const username = dto.username.trim();
     await this.usernameUniqueness.assertAvailable(username);
 
     const customerCode = await generateCustomerCode(this.repo);
     const { password, ...rest } = dto;
+    const companyName = await this.assertUniqueCompanyName(dto.companyName);
+    const customerName =
+      dto.customerName?.trim() || companyName || username;
     const saved = await this.repo.save(
       this.repo.create({
         ...rest,
+        companyName,
+        customerName,
         username,
         customerCode,
         passwordHash: await hashPassword(password),
@@ -72,7 +106,7 @@ export class CustomersService {
 
   async update(id: number, dto: UpdateCustomerDto): Promise<Customer> {
     const c = await this.findOne(id);
-    const { password, username, ...rest } = dto;
+    const { password, username, companyName, ...rest } = dto;
 
     if (username !== undefined) {
       const nextUsername = username.trim();
@@ -88,6 +122,10 @@ export class CustomersService {
       c.username = nextUsername;
     }
 
+    if (companyName !== undefined) {
+      c.companyName = await this.assertUniqueCompanyName(companyName, id);
+    }
+
     Object.assign(c, rest);
     if (password) {
       c.passwordHash = await hashPassword(password);
@@ -98,6 +136,11 @@ export class CustomersService {
 
   async remove(id: number): Promise<void> {
     const c = await this.findOne(id);
+    // Free unique company name so it can be reused after soft-delete.
+    if (c.companyName) {
+      c.companyName = `${c.companyName}__deleted_${c.id}`;
+      await this.repo.save(c);
+    }
     await this.repo.softRemove(c);
   }
 }

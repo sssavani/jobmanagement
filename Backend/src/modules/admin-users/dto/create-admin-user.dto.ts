@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsEmail,
   IsEnum,
@@ -36,6 +37,14 @@ export class CreateAdminUserDto {
   @ApiProperty()
   @IsInt()
   roleId: number;
+
+  @ApiPropertyOptional({
+    description: 'Required for ADMIN role users',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  departmentId?: number | null;
 
   @ApiPropertyOptional({ enum: UserStatus })
   @IsOptional()

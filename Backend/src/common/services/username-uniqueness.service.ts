@@ -3,17 +3,17 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AdminUser } from '../../modules/admin-users/entities/admin-user.entity.js';
 import { Customer } from '../../modules/customers/entities/customer.entity.js';
-import { Employee } from '../../modules/employees/entities/employee.entity.js';
+import { TaskManager } from '../../modules/task-managers/entities/task-manager.entity.js';
 
-export type UsernameOwnerType = 'admin' | 'employee' | 'customer';
+export type UsernameOwnerType = 'admin' | 'taskManager' | 'customer';
 
 @Injectable()
 export class UsernameUniquenessService {
   constructor(
     @InjectRepository(AdminUser)
     private readonly adminRepo: Repository<AdminUser>,
-    @InjectRepository(Employee)
-    private readonly employeeRepo: Repository<Employee>,
+    @InjectRepository(TaskManager)
+    private readonly taskManagerRepo: Repository<TaskManager>,
     @InjectRepository(Customer)
     private readonly customerRepo: Repository<Customer>,
   ) {}
@@ -34,11 +34,11 @@ export class UsernameUniquenessService {
       adminQb.andWhere('a.id != :id', { id: exclude.id });
     }
 
-    const employeeQb = this.employeeRepo
-      .createQueryBuilder('e')
-      .where('LOWER(e.username) = LOWER(:username)', { username: normalized });
-    if (exclude?.type === 'employee') {
-      employeeQb.andWhere('e.id != :id', { id: exclude.id });
+    const tmQb = this.taskManagerRepo
+      .createQueryBuilder('tm')
+      .where('LOWER(tm.username) = LOWER(:username)', { username: normalized });
+    if (exclude?.type === 'taskManager') {
+      tmQb.andWhere('tm.id != :id', { id: exclude.id });
     }
 
     const customerQb = this.customerRepo
@@ -49,15 +49,15 @@ export class UsernameUniquenessService {
       customerQb.andWhere('c.id != :id', { id: exclude.id });
     }
 
-    const [admin, employee, customer] = await Promise.all([
+    const [admin, taskManager, customer] = await Promise.all([
       adminQb.getOne(),
-      employeeQb.getOne(),
+      tmQb.getOne(),
       customerQb.getOne(),
     ]);
 
-    if (admin || employee || customer) {
+    if (admin || taskManager || customer) {
       throw new ConflictException(
-        'Username already exists. Admin, employee, and customer usernames must be unique.',
+        'Username already exists. Admin, task manager, and customer usernames must be unique.',
       );
     }
   }

@@ -27,7 +27,7 @@ export async function bulkMarkAttendance(payload: {
   return data;
 }
 
-export async function ensureDayAbsent(date: string) {
+export async function ensureDayAttendance(date: string) {
   const { data } = await api.post<{
     date: string;
     createdCount: number;

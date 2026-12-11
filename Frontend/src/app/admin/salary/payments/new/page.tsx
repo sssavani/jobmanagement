@@ -151,9 +151,9 @@ function NewSalaryPaymentContent() {
         actions={<BackButton href="/admin/salary/payments" />}
       />
 
-      <Form onSubmit={submit}>
-        <div className="row g-3 mb-3">
-          <div className="col-md-6">
+      <Form autoComplete="off" onSubmit={submit}>
+        <div className="d-flex flex-column gap-3 mb-3">
+          <div>
             <Form.Label>Employee</Form.Label>
             <Form.Select
               required
@@ -171,7 +171,7 @@ function NewSalaryPaymentContent() {
               ))}
             </Form.Select>
           </div>
-          <div className="col-md-6">
+          <div>
             <Form.Label>Payment date</Form.Label>
             <Form.Control
               type="date"
@@ -180,7 +180,7 @@ function NewSalaryPaymentContent() {
               onChange={(e) => setPaymentDate(e.target.value)}
             />
           </div>
-          <div className="col-md-6">
+          <div>
             <Form.Label>Year</Form.Label>
             <Form.Control
               type="number"
@@ -194,7 +194,7 @@ function NewSalaryPaymentContent() {
               }}
             />
           </div>
-          <div className="col-md-6">
+          <div>
             <Form.Label>Month</Form.Label>
             <Form.Select
               required
@@ -244,8 +244,8 @@ function NewSalaryPaymentContent() {
           ) : null
         ) : null}
 
-        <div className="row g-3 mb-3">
-          <div className="col-md-6">
+        <div className="d-flex flex-column gap-3 mb-3">
+          <div>
             <Form.Label>Amount</Form.Label>
             <Form.Control
               type="number"
@@ -260,7 +260,7 @@ function NewSalaryPaymentContent() {
               placeholder="0.00"
             />
           </div>
-          <div className="col-md-6">
+          <div>
             <Form.Label>Payment method</Form.Label>
             <Form.Select
               value={paymentMethod}
@@ -275,7 +275,7 @@ function NewSalaryPaymentContent() {
               ))}
             </Form.Select>
           </div>
-          <div className="col-md-6">
+          <div>
             <Form.Label>Notes</Form.Label>
             <Form.Control
               value={notes}

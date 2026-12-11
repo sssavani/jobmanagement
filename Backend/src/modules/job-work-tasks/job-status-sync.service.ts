@@ -37,7 +37,8 @@ export class JobStatusSyncService {
     } else {
       const anyStarted = tasks.some(
         (t) =>
-          t.status !== JobWorkTaskStatus.PENDING || t.assignedEmployeeId != null,
+          t.status !== JobWorkTaskStatus.PENDING ||
+          t.assignedTaskManagerId != null,
       );
       if (anyStarted) status = JobStatus.IN_PROGRESS;
     }

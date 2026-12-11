@@ -24,12 +24,19 @@ export async function generateCustomerCode(
 export async function generateJobNumber(
   repo: Repository<Job>,
 ): Promise<string> {
-  const year = new Date().getFullYear();
-  const prefix = `JOB-${year}-`;
-  const count = await repo
+  const rows = await repo
     .createQueryBuilder('job')
-    .where('job.jobNumber LIKE :prefix', { prefix: `${prefix}%` })
+    .select('job.jobNumber', 'jobNumber')
     .withDeleted()
-    .getCount();
-  return `${prefix}${padNumber(count + 1, 4)}`;
+    .getRawMany<{ jobNumber: string }>();
+
+  let maxSerial = 0;
+  for (const row of rows) {
+    const match = String(row.jobNumber ?? '').match(/^JOB-(\d+)$/i);
+    if (!match) continue;
+    const n = Number(match[1]);
+    if (Number.isFinite(n) && n > maxSerial) maxSerial = n;
+  }
+
+  return `JOB-${padNumber(maxSerial + 1, 3)}`;
 }

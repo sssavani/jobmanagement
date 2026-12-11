@@ -79,7 +79,6 @@ export default function CustomersPage() {
               header: 'Username',
               render: (r) => r.username || '—',
             },
-            { key: 'mobile', header: 'Mobile', render: (r) => r.mobile },
             {
               key: 'status',
               header: 'Status',

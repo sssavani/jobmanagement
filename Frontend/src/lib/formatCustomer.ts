@@ -9,10 +9,10 @@ export function formatCustomerLabel(
   empty = '—',
 ): string {
   if (!customer) return empty;
-  const name = String(customer.customerName ?? '').trim();
-  if (!name) return empty;
   const company = String(
     customer.companyName ?? customer.company_name ?? '',
   ).trim();
-  return company ? `${name} (${company})` : name;
+  if (company) return company;
+  const name = String(customer.customerName ?? '').trim();
+  return name || empty;
 }

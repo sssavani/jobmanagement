@@ -36,11 +36,11 @@ export default function AssignmentsPage() {
   const [searchInput, setSearchInput] = useState('');
   const [statusInput, setStatusInput] = useState('');
   const [assignmentInput, setAssignmentInput] =
-    useState<AssignmentFilter>('needs');
+    useState<AssignmentFilter>('all');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [assignmentFilter, setAssignmentFilter] =
-    useState<AssignmentFilter>('needs');
+    useState<AssignmentFilter>('all');
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -57,9 +57,9 @@ export default function AssignmentsPage() {
         jobsRes.data.map(async (job) => {
           const tasks = await fetchJobWorkTasks(job.id);
           const assignedCount = tasks.filter((t) => {
-            if (t.assignedEmployeeIds?.length) return true;
-            if (t.assignedEmployees?.length) return true;
-            return t.assignedEmployeeId != null;
+            if (t.assignedTaskManagerIds?.length) return true;
+            if (t.assignedTaskManagers?.length) return true;
+            return t.assignedTaskManagerId != null;
           }).length;
           return {
             ...job,
@@ -99,10 +99,10 @@ export default function AssignmentsPage() {
     <>
       <PageHeader
         title="Assignments"
-        subtitle="Pick a job, then assign employees to its work types"
+        subtitle="Pick a job, then assign task managers to its work types"
       />
 
-      <Form onSubmit={applyFilters} className="row g-2 mb-3 align-items-end">
+      <Form autoComplete="off" onSubmit={applyFilters} className="row g-2 mb-3 align-items-end">
         <div className="col-md-4">
           <Form.Label>Search</Form.Label>
           <Form.Control
@@ -127,16 +127,16 @@ export default function AssignmentsPage() {
           </Form.Select>
         </div>
         <div className="col-md-3">
-          <Form.Label>Show</Form.Label>
+          <Form.Label>Assignments</Form.Label>
           <Form.Select
             value={assignmentInput}
             onChange={(e) =>
               setAssignmentInput(e.target.value as AssignmentFilter)
             }
-            aria-label="Assignment filter"
+            aria-label="Assignments filter"
           >
+            <option value="all">All</option>
             <option value="needs">Needs assignment</option>
-            <option value="all">All jobs</option>
           </Form.Select>
         </div>
         <div className="col-md-2">

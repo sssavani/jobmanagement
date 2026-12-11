@@ -43,8 +43,8 @@ function EditWorkTypeContent() {
 
   const onSubmit = async (values: WorkTypeFormValues) => {
     try {
-      await updateWorkType(id, values);
-      toast.success('Work type updated');
+      await updateWorkType(id, { name: values.name });
+      toast.success('Job work type updated');
       router.push('/admin/work-types');
     } catch (e) {
       toast.error(getApiErrorMessage(e));
@@ -56,19 +56,13 @@ function EditWorkTypeContent() {
   return (
     <>
       <PageHeader
-        title="Edit work type"
+        title="Edit Job Work Type"
         subtitle={workType.name}
         actions={<BackButton href="/admin/work-types" />}
       />
       <WorkTypeForm
         isEdit
-        initialValues={{
-          name: workType.name,
-          code: workType.code,
-          sequence: workType.sequence,
-          description: workType.description ?? '',
-          isActive: workType.isActive,
-        }}
+        initialValues={{ name: workType.name }}
         onSubmit={onSubmit}
         onCancel={() => router.push('/admin/work-types')}
       />

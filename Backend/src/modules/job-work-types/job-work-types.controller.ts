@@ -9,6 +9,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../common/enums/index.js';
 import { JobWorkTypesService } from './job-work-types.service.js';
@@ -22,22 +23,26 @@ export class JobWorkTypesController {
   constructor(private readonly service: JobWorkTypesService) {}
 
   @Get()
+  @RequirePermission('work_type.view')
   findAll() {
     return this.service.findAll();
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @RequirePermission('work_type.add')
   @Post()
   create(@Body() dto: CreateJobWorkTypeDto) {
     return this.service.create(dto);
   }
 
   @Get(':id')
+  @RequirePermission('work_type.view')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.service.findOne(id);
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @RequirePermission('work_type.update')
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
@@ -47,6 +52,7 @@ export class JobWorkTypesController {
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @RequirePermission('work_type.delete')
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.service.remove(id);

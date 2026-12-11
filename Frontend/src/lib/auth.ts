@@ -47,5 +47,8 @@ export function getDashboardPath(user: AuthUser): string {
   if (user.userType === 'EMPLOYEE' || user.role === 'EMPLOYEE') {
     return '/employee/dashboard';
   }
+  if (user.userType === 'TASK_MANAGER' || user.role === 'TASK_MANAGER') {
+    return '/task-manager/dashboard';
+  }
   return '/admin/dashboard';
 }

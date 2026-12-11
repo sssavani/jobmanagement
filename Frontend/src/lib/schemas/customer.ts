@@ -3,14 +3,7 @@ import { UserStatus } from '@/types';
 
 export const customerSchema = z
   .object({
-    customerName: z.string().min(1),
-    companyName: z.string().optional(),
-    contactPerson: z.string().optional(),
-    mobile: z.string().min(1),
-    email: z.string().email().optional().or(z.literal('')),
-    billingAddress: z.string().optional(),
-    shippingAddress: z.string().optional(),
-    gstNumber: z.string().optional(),
+    companyName: z.string().min(1, 'Company Name is required'),
     username: z.string().min(1, 'Username is required'),
     password: z.string().optional(),
     confirmPassword: z.string().optional(),

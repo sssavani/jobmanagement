@@ -14,8 +14,8 @@ export default function NewWorkTypePage() {
 
   const onSubmit = async (values: WorkTypeFormValues) => {
     try {
-      await createWorkType(values);
-      toast.success('Work type created');
+      await createWorkType({ name: values.name });
+      toast.success('Job work type added');
       router.push('/admin/work-types');
     } catch (e) {
       toast.error(getApiErrorMessage(e));
@@ -25,7 +25,7 @@ export default function NewWorkTypePage() {
   return (
     <>
       <PageHeader
-        title="Add work type"
+        title="Add Job Work Type"
         subtitle="Add a manufacturing process step"
         actions={<BackButton href="/admin/work-types" />}
       />

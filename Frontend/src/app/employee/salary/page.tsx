@@ -73,7 +73,7 @@ export default function EmployeeSalaryPage() {
         subtitle="Your attendance, advance, and payment status for the month"
       />
 
-      <Form
+      <Form autoComplete="off"
         className="row g-3 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();

@@ -15,11 +15,13 @@ export default function NewCustomerPage() {
   const onSubmit = async (values: CustomerFormValues) => {
     try {
       const password = values.password?.trim() ?? '';
-      const { confirmPassword: _c, ...payload } = values;
+      const companyName = values.companyName.trim();
       await createCustomer({
-        ...payload,
-        email: values.email || undefined,
+        customerName: companyName,
+        companyName,
+        username: values.username,
         password,
+        status: values.status,
       });
       toast.success('Customer created');
       router.push('/admin/customers');

@@ -106,9 +106,9 @@ export default function NewCashReturnPage() {
       />
       <Card className="border-0 shadow-sm">
         <Card.Body>
-          <Form onSubmit={submit}>
-            <div className="row g-3">
-              <div className="col-md-6">
+          <Form autoComplete="off" onSubmit={submit}>
+            <div className="d-flex flex-column gap-3">
+              <div>
                 <Form.Label>Employee</Form.Label>
                 <Form.Select
                   required
@@ -132,7 +132,7 @@ export default function NewCashReturnPage() {
                   Cash return is recorded against this employee’s balance
                 </Form.Text>
               </div>
-              <div className="col-md-6">
+              <div>
                 <Form.Label>Return amount</Form.Label>
                 <Form.Control
                   type="number"
@@ -145,7 +145,7 @@ export default function NewCashReturnPage() {
                   onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
                 />
               </div>
-              <div className="col-md-6">
+              <div>
                 <Form.Label>Date</Form.Label>
                 <Form.Control
                   type="date"
@@ -156,7 +156,7 @@ export default function NewCashReturnPage() {
                   }
                 />
               </div>
-              <div className="col-md-6">
+              <div>
                 <Form.Label>Notes</Form.Label>
                 <Form.Control
                   as="textarea"

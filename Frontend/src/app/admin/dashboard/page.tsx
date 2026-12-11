@@ -5,11 +5,13 @@ import { Row, Col, Card, Table } from 'react-bootstrap';
 import Link from 'next/link';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatCard } from '@/components/ui/StatCard';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { JobProgressBar } from '@/components/ui/ProgressBar';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { fetchAdminDashboard } from '@/lib/api/dashboard';
 import type { AdminDashboardStats } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
+import { formatCustomerLabel } from '@/lib/formatCustomer';
 import { toast } from 'react-toastify';
 
 export default function AdminDashboardPage() {
@@ -31,44 +33,39 @@ export default function AdminDashboardPage() {
   if (loading) return <LoadingSpinner />;
   if (!data) return null;
 
-  const inProgress =
-    data.jobsByStatus.find((s) => s.status === 'IN_PROGRESS')?.count ?? 0;
-  const pending =
-    data.jobsByStatus.find((s) => s.status === 'PENDING')?.count ?? 0;
-
   return (
     <>
       <PageHeader
         title="Admin Dashboard"
-        subtitle="Overview of jobs, workforce, and delivery risk"
+        subtitle="Jobs and delivery overview"
+        actions={
+          <Link href="/admin/jobs" className="btn btn-outline-secondary btn-sm">
+            View jobs
+          </Link>
+        }
       />
+
       <Row className="g-3 mb-4">
-        <Col md={6} xl={4} xxl={2}>
+        <Col md={6} xl={3}>
           <StatCard title="Total Jobs" value={data.totalJobs} icon="bi-briefcase" />
         </Col>
-        <Col md={6} xl={4} xxl={2}>
+        <Col md={6} xl={3}>
           <StatCard
-            title="Total Customers"
+            title="Customers"
             value={data.totalCustomers ?? 0}
             icon="bi-building"
           />
         </Col>
-        <Col md={6} xl={4} xxl={2}>
+        <Col md={6} xl={3}>
           <StatCard
-            title="Total Employees"
-            value={data.totalEmployees}
-            icon="bi-people"
+            title="Task Managers"
+            value={data.totalTaskManagers ?? 0}
+            icon="bi-person-gear"
           />
         </Col>
-        <Col md={6} xl={4} xxl={2}>
-          <StatCard title="In Progress" value={inProgress} icon="bi-play-circle" />
-        </Col>
-        <Col md={6} xl={4} xxl={2}>
-          <StatCard title="Pending" value={pending} icon="bi-hourglass" />
-        </Col>
-        <Col md={6} xl={4} xxl={2}>
+        <Col md={6} xl={3}>
           <StatCard
-            title="Overdue"
+            title="Overdue Jobs"
             value={data.overdueJobs}
             icon="bi-exclamation-triangle"
             accent="#dc2626"
@@ -76,69 +73,51 @@ export default function AdminDashboardPage() {
         </Col>
       </Row>
 
-      <Row className="g-3">
-        <Col lg={5}>
-          <Card className="shadow-sm border-0 h-100">
-            <Card.Header className="bg-white fw-semibold">At a glance</Card.Header>
-            <Card.Body>
-              <p className="mb-2">
-                <strong>{data.totalCustomers ?? 0}</strong> customers ·{' '}
-                <strong>{data.totalEmployees}</strong> employees
-              </p>
-              <Table size="sm" className="mb-0">
-                <thead>
-                  <tr>
-                    <th>Job status</th>
-                    <th className="text-end">Count</th>
+      <Card className="shadow-sm border-0">
+        <Card.Header className="bg-white fw-semibold d-flex justify-content-between align-items-center">
+          <span>Recent jobs</span>
+          <Link href="/admin/jobs" className="small">
+            View all
+          </Link>
+        </Card.Header>
+        <Card.Body className="p-0">
+          {data.jobWiseProgress.length ? (
+            <Table hover responsive className="mb-0 align-middle">
+              <thead className="table-light">
+                <tr>
+                  <th>Customer Name</th>
+                  <th>Job #</th>
+                  <th>Job Title</th>
+                  <th>Status</th>
+                  <th style={{ minWidth: 140 }}>Progress</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.jobWiseProgress.map((j) => (
+                  <tr key={j.jobId}>
+                    <td>
+                      {formatCustomerLabel({
+                        customerName: j.customerName,
+                        companyName: j.companyName,
+                      })}
+                    </td>
+                    <td>
+                      <Link href={`/admin/jobs/${j.jobId}`}>{j.jobNumber}</Link>
+                    </td>
+                    <td>{j.title}</td>
+                    <td>{j.status ? <StatusBadge status={j.status} /> : '—'}</td>
+                    <td>
+                      <JobProgressBar value={j.progress} />
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {data.jobsByStatus.map((row) => (
-                    <tr key={row.status}>
-                      <td>{row.status.replace(/_/g, ' ')}</td>
-                      <td className="text-end">{row.count}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col lg={7}>
-          <Card className="shadow-sm border-0 h-100">
-            <Card.Header className="bg-white fw-semibold d-flex justify-content-between">
-              <span>Job progress</span>
-              <Link href="/admin/jobs" className="small">
-                View all
-              </Link>
-            </Card.Header>
-            <Card.Body className="p-0">
-              <Table hover responsive className="mb-0 align-middle">
-                <thead className="table-light">
-                  <tr>
-                    <th>Job #</th>
-                    <th>Title</th>
-                    <th style={{ minWidth: 140 }}>Progress</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.jobWiseProgress.map((j) => (
-                    <tr key={j.jobId}>
-                      <td>
-                        <Link href={`/admin/jobs/${j.jobId}`}>{j.jobNumber}</Link>
-                      </td>
-                      <td>{j.title}</td>
-                      <td>
-                        <JobProgressBar value={j.progress} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+                ))}
+              </tbody>
+            </Table>
+          ) : (
+            <div className="p-4 text-muted small">No jobs yet.</div>
+          )}
+        </Card.Body>
+      </Card>
     </>
   );
 }

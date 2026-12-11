@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button, Form, Modal, Pagination } from 'react-bootstrap';
+import { Button, Image, Pagination } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
@@ -18,20 +18,17 @@ import {
 import type { Employee } from '@/types';
 import { UserStatus } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
+import { employeePhotoUrl } from '@/lib/employeePhoto';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function EmployeesPage() {
-  const { isSuperAdmin } = useAuth();
+  const { isSuperAdmin, can } = useAuth();
   const [rows, setRows] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [resetEmployee, setResetEmployee] = useState<Employee | null>(null);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [resetBusy, setResetBusy] = useState(false);
   const [deleting, setDeleting] = useState<Employee | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
@@ -64,39 +61,8 @@ export default function EmployeesPage() {
     }
   };
 
-  const resetPassword = async () => {
-    if (!resetEmployee) return;
-    if (newPassword.length < 8) {
-      toast.error('Password must be at least 8 characters');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match');
-      return;
-    }
-    setResetBusy(true);
-    try {
-      await updateEmployee(resetEmployee.id, { password: newPassword });
-      toast.success(`Password reset for ${resetEmployee.username}`);
-      setResetEmployee(null);
-      setNewPassword('');
-      setConfirmPassword('');
-    } catch (e) {
-      toast.error(getApiErrorMessage(e));
-    } finally {
-      setResetBusy(false);
-    }
-  };
-
   const confirmDelete = async () => {
     if (!deleting) return;
-    if (deleting.canDelete === false || (deleting.incompleteTaskCount ?? 0) > 0) {
-      toast.error(
-        `Cannot delete "${deleting.name}" while they have incomplete assigned tasks.`,
-      );
-      setDeleting(null);
-      return;
-    }
     setDeletingBusy(true);
     try {
       await deleteEmployee(deleting.id);
@@ -114,12 +80,14 @@ export default function EmployeesPage() {
     <>
       <PageHeader
         title="Employees"
-        subtitle="Shop-floor workforce accounts"
+        subtitle="HR records for salary and attendance"
         actions={
-          <Link href="/admin/employees/new" className="btn btn-primary">
-            <i className="bi bi-plus-lg me-1" />
-            Add employee
-          </Link>
+          can('employee.add') ? (
+            <Link href="/admin/employees/new" className="btn btn-primary">
+              <i className="bi bi-plus-lg me-1" />
+              Add employee
+            </Link>
+          ) : null
         }
       />
       <div className="mb-3" style={{ maxWidth: 480 }}>
@@ -140,9 +108,44 @@ export default function EmployeesPage() {
           rows={rows}
           rowKey={(r) => r.id}
           columns={[
-            { key: 'code', header: 'Code', render: (r) => r.employeeCode },
-            { key: 'name', header: 'Name', render: (r) => r.name },
-            { key: 'dept', header: 'Department', render: (r) => r.department ?? '—' },
+            {
+              key: 'photo',
+              header: '',
+              render: (r) => (
+                <Image
+                  src={employeePhotoUrl(r)}
+                  alt={r.name}
+                  roundedCircle
+                  width={40}
+                  height={40}
+                  style={{ objectFit: 'cover' }}
+                />
+              ),
+            },
+            {
+              key: 'code',
+              header: 'Code',
+              render: (r) => (
+                <Link href={`/admin/employees/${r.id}`}>{r.employeeCode}</Link>
+              ),
+            },
+            {
+              key: 'name',
+              header: 'Name',
+              render: (r) => (
+                <Link href={`/admin/employees/${r.id}`}>{r.name}</Link>
+              ),
+            },
+            {
+              key: 'gender',
+              header: 'Gender',
+              render: (r) =>
+                r.gender === 'FEMALE'
+                  ? 'Female'
+                  : r.gender === 'MALE'
+                    ? 'Male'
+                    : '—',
+            },
             ...(isSuperAdmin
               ? [
                   {
@@ -153,7 +156,6 @@ export default function EmployeesPage() {
                   },
                 ]
               : []),
-            { key: 'user', header: 'Username', render: (r) => r.username },
             {
               key: 'status',
               header: 'Status',
@@ -172,43 +174,48 @@ export default function EmployeesPage() {
                   r.canDelete === false || (r.incompleteTaskCount ?? 0) > 0;
                 return (
                   <div className="d-flex gap-1 justify-content-end flex-wrap">
-                    <Link
-                      href={`/admin/employees/${r.id}/edit`}
-                      className="btn btn-sm btn-outline-primary"
-                    >
-                      Edit
-                    </Link>
-                    <Button
-                      size="sm"
-                      variant="outline-secondary"
-                      onClick={() => toggleStatus(r)}
-                    >
-                      {r.status === UserStatus.ACTIVE ? 'Deactivate' : 'Activate'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline-warning"
-                      onClick={() => {
-                        setResetEmployee(r);
-                        setNewPassword('');
-                        setConfirmPassword('');
-                      }}
-                    >
-                      Reset pwd
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline-danger"
-                      disabled={locked}
-                      title={
-                        locked
-                          ? 'Cannot delete while incomplete tasks are assigned'
-                          : 'Delete employee'
-                      }
-                      onClick={() => setDeleting(r)}
-                    >
-                      Delete
-                    </Button>
+                    {can('employee.view') ? (
+                      <Link
+                        href={`/admin/employees/${r.id}`}
+                        className="btn btn-sm btn-outline-secondary"
+                      >
+                        View
+                      </Link>
+                    ) : null}
+                    {can('employee.update') ? (
+                      <Link
+                        href={`/admin/employees/${r.id}/edit`}
+                        className="btn btn-sm btn-outline-primary"
+                      >
+                        Edit
+                      </Link>
+                    ) : null}
+                    {can('employee.deactivate') ? (
+                      <Button
+                        size="sm"
+                        variant="outline-secondary"
+                        onClick={() => toggleStatus(r)}
+                      >
+                        {r.status === UserStatus.ACTIVE
+                          ? 'Deactivate'
+                          : 'Activate'}
+                      </Button>
+                    ) : null}
+                    {can('employee.delete') ? (
+                      <Button
+                        size="sm"
+                        variant="outline-danger"
+                        disabled={locked}
+                        title={
+                          locked
+                            ? 'Cannot delete while incomplete tasks are assigned'
+                            : 'Delete employee'
+                        }
+                        onClick={() => setDeleting(r)}
+                      >
+                        Delete
+                      </Button>
+                    ) : null}
                   </div>
                 );
               },
@@ -240,44 +247,6 @@ export default function EmployeesPage() {
         onHide={() => setDeleting(null)}
       />
 
-      {resetEmployee ? (
-        <Modal show onHide={() => setResetEmployee(null)} centered>
-          <Modal.Header closeButton>
-            <Modal.Title>Reset password</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <p className="small text-muted mb-3">
-              Reset login password for <strong>{resetEmployee.username}</strong>
-            </p>
-            <Form.Group className="mb-3">
-              <Form.Label>New password</Form.Label>
-              <Form.Control
-                type="password"
-                placeholder="Min 8 characters"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </Form.Group>
-            <Form.Group>
-              <Form.Label>Confirm password</Form.Label>
-              <Form.Control
-                type="password"
-                placeholder="Re-enter password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-            </Form.Group>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="outline-secondary" onClick={() => setResetEmployee(null)}>
-              Cancel
-            </Button>
-            <Button onClick={resetPassword} disabled={resetBusy}>
-              {resetBusy ? 'Saving…' : 'Reset'}
-            </Button>
-          </Modal.Footer>
-        </Modal>
-      ) : null}
     </>
   );
 }

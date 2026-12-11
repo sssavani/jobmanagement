@@ -5,18 +5,19 @@ import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { EmployeeForm } from '@/components/forms/EmployeeForm';
-import { createEmployee } from '@/lib/api/employees';
+import { createEmployee, uploadEmployeePhoto } from '@/lib/api/employees';
 import type { EmployeeFormValues } from '@/lib/schemas/employee';
 import { getApiErrorMessage } from '@/lib/errors';
 
 export default function NewEmployeePage() {
   const router = useRouter();
 
-  const onSubmit = async (values: EmployeeFormValues) => {
+  const onSubmit = async (values: EmployeeFormValues, photoFile: File | null) => {
     try {
-      const password = values.password?.trim() ?? '';
-      const { confirmPassword: _c, ...payload } = values;
-      await createEmployee({ ...payload, password });
+      const employee = await createEmployee({ ...values });
+      if (photoFile) {
+        await uploadEmployeePhoto(employee.id, photoFile);
+      }
       toast.success('Employee created');
       router.push('/admin/employees');
     } catch (e) {

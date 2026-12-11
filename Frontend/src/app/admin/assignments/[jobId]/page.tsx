@@ -2,30 +2,36 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Button, Card } from 'react-bootstrap';
+import { Button, Card, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
 import { fetchJob } from '@/lib/api/jobs';
-import { assignWorkTaskEmployees, fetchJobWorkTasks } from '@/lib/api/tasks';
-import { fetchEmployees } from '@/lib/api/employees';
-import type { Employee, Job, JobWorkTask } from '@/types';
+import { assignWorkTaskTaskManagers, fetchJobWorkTasks } from '@/lib/api/tasks';
+import { fetchTaskManagers } from '@/lib/api/taskManagers';
+import type { Job, JobWorkTask, TaskManager } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 import { formatCustomerLabel } from '@/lib/formatCustomer';
 
 function getTaskAssigneeIds(task: JobWorkTask): number[] {
-  if (task.assignedEmployeeIds?.length) return task.assignedEmployeeIds;
-  if (task.assignedEmployees?.length) {
-    return task.assignedEmployees.map((e) => e.id);
+  if (task.assignedTaskManagerIds?.length) return task.assignedTaskManagerIds;
+  if (task.assignedTaskManagers?.length) {
+    return task.assignedTaskManagers.map((tm) => tm.id);
   }
-  return task.assignedEmployeeId ? [task.assignedEmployeeId] : [];
+  return task.assignedTaskManagerId ? [task.assignedTaskManagerId] : [];
+}
+
+function normalizeSlots(ids: number[]): number[] {
+  const unique = [...new Set(ids.filter((id) => Number(id) > 0))];
+  return unique.length ? unique : [0];
 }
 
 function sameIds(a: number[], b: number[]) {
-  return a.length === b.length && a.every((id) => b.includes(id));
+  const left = [...new Set(a.filter((id) => id > 0))].sort((x, y) => x - y);
+  const right = [...new Set(b.filter((id) => id > 0))].sort((x, y) => x - y);
+  return left.length === right.length && left.every((id, i) => id === right[i]);
 }
 
 export default function JobAssignmentPage() {
@@ -41,36 +47,26 @@ function JobAssignmentContent() {
   const jobId = Number(params.jobId);
   const [job, setJob] = useState<Job | null>(null);
   const [tasks, setTasks] = useState<JobWorkTask[]>([]);
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [taskManagers, setTaskManagers] = useState<TaskManager[]>([]);
   const [selection, setSelection] = useState<Record<number, number[]>>({});
-  const [savingId, setSavingId] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  const employeeOptions = useMemo(
-    () =>
-      employees.map((emp) => ({
-        value: emp.id,
-        label: `${emp.name} (${emp.employeeCode})`,
-        searchText: `${emp.name} ${emp.employeeCode} ${emp.username} ${emp.department ?? ''}`,
-      })),
-    [employees],
-  );
 
   const load = useCallback(async () => {
     if (!jobId) return;
     setLoading(true);
     try {
-      const [j, t, e] = await Promise.all([
+      const [j, t, tm] = await Promise.all([
         fetchJob(jobId),
         fetchJobWorkTasks(jobId),
-        fetchEmployees({ limit: 100, status: 'ACTIVE' }),
+        fetchTaskManagers({ limit: 100, status: 'ACTIVE' }),
       ]);
       setJob(j);
       setTasks(t);
-      setEmployees(e.data);
+      setTaskManagers(tm.data);
       const next: Record<number, number[]> = {};
       t.forEach((task) => {
-        next[task.id] = getTaskAssigneeIds(task);
+        next[task.id] = normalizeSlots(getTaskAssigneeIds(task));
       });
       setSelection(next);
     } catch (err) {
@@ -84,34 +80,88 @@ function JobAssignmentContent() {
     load();
   }, [load]);
 
-  const submitAssign = async (task: JobWorkTask) => {
-    const employeeIds = selection[task.id] ?? [];
-    const currentIds = getTaskAssigneeIds(task);
-    if (sameIds(employeeIds, currentIds)) {
-      toast.info('No changes to save for this work type');
+  const dirtyTasks = useMemo(
+    () =>
+      tasks.filter((task) => {
+        const selected = selection[task.id] ?? [];
+        return !sameIds(selected, getTaskAssigneeIds(task));
+      }),
+    [tasks, selection],
+  );
+
+  const setSlot = (taskId: number, index: number, value: number) => {
+    setSelection((prev) => {
+      const current = [...(prev[taskId] ?? [0])];
+      // Block picking a TM already used on this work type.
+      if (value > 0 && current.some((id, i) => i !== index && id === value)) {
+        toast.warning('This Task Manager is already selected for this work type');
+        return prev;
+      }
+      current[index] = value;
+      return { ...prev, [taskId]: current };
+    });
+  };
+
+  const addSlot = (taskId: number) => {
+    setSelection((prev) => {
+      const current = [...(prev[taskId] ?? [0])];
+      if (current.some((id) => !id)) {
+        toast.info('Select a Task Manager in the empty row first');
+        return prev;
+      }
+      const used = new Set(current.filter((id) => id > 0));
+      if (used.size >= taskManagers.length) {
+        toast.info('All Task Managers are already selected for this work type');
+        return prev;
+      }
+      return { ...prev, [taskId]: [...current, 0] };
+    });
+  };
+
+  const removeSlot = (taskId: number, index: number) => {
+    setSelection((prev) => {
+      const current = [...(prev[taskId] ?? [0])];
+      if (current.length <= 1) {
+        return { ...prev, [taskId]: [0] };
+      }
+      current.splice(index, 1);
+      return { ...prev, [taskId]: current.length ? current : [0] };
+    });
+  };
+
+  const saveAll = async () => {
+    if (!dirtyTasks.length) {
+      toast.info('No changes to save');
       return;
     }
 
-    setSavingId(task.id);
+    setSaving(true);
     try {
-      await assignWorkTaskEmployees(task.id, employeeIds);
+      await Promise.all(
+        dirtyTasks.map((task) => {
+          const ids = [
+            ...new Set((selection[task.id] ?? []).filter((id) => id > 0)),
+          ];
+          return assignWorkTaskTaskManagers(task.id, ids);
+        }),
+      );
       toast.success(
-        employeeIds.length
-          ? `${task.jobWorkType?.name ?? 'Work type'} assigned to ${employeeIds.length} employee(s)`
-          : `${task.jobWorkType?.name ?? 'Work type'} unassigned`,
+        dirtyTasks.length === 1
+          ? 'Assignment saved'
+          : `${dirtyTasks.length} assignments saved`,
       );
       await load();
     } catch (e) {
       toast.error(getApiErrorMessage(e));
     } finally {
-      setSavingId(null);
+      setSaving(false);
     }
   };
 
   if (loading || !job) return <LoadingSpinner />;
 
   const assignedCount = tasks.filter(
-    (t) => getTaskAssigneeIds(t).length > 0,
+    (t) => (selection[t.id] ?? []).some((id) => id > 0),
   ).length;
 
   return (
@@ -125,6 +175,9 @@ function JobAssignmentContent() {
       <div className="text-muted small mb-3">
         {assignedCount} of {tasks.length} work type
         {tasks.length === 1 ? '' : 's'} assigned
+        {dirtyTasks.length
+          ? ` · ${dirtyTasks.length} unsaved change${dirtyTasks.length === 1 ? '' : 's'}`
+          : ''}
       </div>
 
       {tasks.length === 0 ? (
@@ -134,21 +187,23 @@ function JobAssignmentContent() {
           </Card.Body>
         </Card>
       ) : (
-        <div className="row g-3">
-          {tasks.map((task, index) => {
-            const selected = selection[task.id] ?? [];
-            const savedIds = getTaskAssigneeIds(task);
-            const dirty = !sameIds(selected, savedIds);
-            return (
-              <div key={task.id} className="col-12">
-                <Card className="border-0 shadow-sm">
+        <>
+          <div className="d-flex flex-column gap-3">
+            {tasks.map((task, index) => {
+              const slots = selection[task.id] ?? [0];
+              const savedIds = getTaskAssigneeIds(task);
+              const selectedIds = slots.filter((id) => id > 0);
+              const canAddMore =
+                selectedIds.length < taskManagers.length &&
+                !slots.some((id) => !id);
+
+              return (
+                <Card key={task.id} className="border-0 shadow-sm">
                   <Card.Body>
-                    <div className="row g-3 align-items-center">
-                      <div className="col-md-4">
+                    <div className="d-flex flex-column gap-3">
+                      <div>
                         <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                          <span className="text-muted small">
-                            #{index + 1}
-                          </span>
+                          <span className="text-muted small">#{index + 1}</span>
                           <StatusBadge status={task.status} />
                         </div>
                         <div className="fw-semibold">
@@ -164,40 +219,94 @@ function JobAssignmentContent() {
                             : ' · Not assigned'}
                         </div>
                       </div>
-                      <div className="col-md-6">
-                        <label className="form-label">Employees</label>
-                        <SearchableMultiSelect
-                          options={employeeOptions}
-                          value={selected}
-                          onChange={(next) =>
-                            setSelection((prev) => ({
-                              ...prev,
-                              [task.id]: next,
-                            }))
-                          }
-                          placeholder="Select employees"
-                          searchPlaceholder="Search employees…"
-                          emptyMessage="No employees match your search"
-                          disabled={savingId === task.id}
-                        />
-                      </div>
-                      <div className="col-md-2 d-flex align-items-center">
-                        <Button
-                          className="w-100"
-                          variant={dirty ? 'primary' : 'outline-primary'}
-                          disabled={savingId === task.id || !dirty}
-                          onClick={() => submitAssign(task)}
-                        >
-                          {savingId === task.id ? 'Saving…' : 'Save'}
-                        </Button>
+
+                      <div className="d-flex flex-column gap-3">
+                        {slots.map((slotValue, slotIndex) => (
+                          <div key={`${task.id}-${slotIndex}`}>
+                            <div className="d-flex align-items-center justify-content-between">
+                              <Form.Label className="mb-0">
+                                Task Manager
+                                {slots.length > 1 ? ` ${slotIndex + 1}` : ''}
+                              </Form.Label>
+                              <div className="d-flex gap-2">
+                                {slotIndex === slots.length - 1 ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline-primary"
+                                    disabled={saving || !canAddMore}
+                                    onClick={() => addSlot(task.id)}
+                                  >
+                                    <i className="bi bi-plus-lg me-1" />
+                                    Add more
+                                  </Button>
+                                ) : null}
+                                {slots.length > 1 ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline-danger"
+                                    disabled={saving}
+                                    onClick={() =>
+                                      removeSlot(task.id, slotIndex)
+                                    }
+                                    aria-label={`Remove Task Manager ${slotIndex + 1}`}
+                                  >
+                                    <i className="bi bi-trash" />
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </div>
+                            <Form.Select
+                              className="mt-2"
+                              value={slotValue || 0}
+                              disabled={saving}
+                              onChange={(e) =>
+                                setSlot(
+                                  task.id,
+                                  slotIndex,
+                                  Number(e.target.value || 0),
+                                )
+                              }
+                            >
+                              <option value={0}>Select task manager</option>
+                              {taskManagers.map((tm) => {
+                                const takenElsewhere = slots.some(
+                                  (id, i) =>
+                                    i !== slotIndex && id === tm.id,
+                                );
+                                return (
+                                  <option
+                                    key={tm.id}
+                                    value={tm.id}
+                                    disabled={takenElsewhere}
+                                  >
+                                    {tm.name} ({tm.username})
+                                  </option>
+                                );
+                              })}
+                            </Form.Select>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </Card.Body>
                 </Card>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+
+          <div className="d-flex gap-2 mt-4">
+            <Button
+              variant="primary"
+              disabled={saving || !dirtyTasks.length}
+              onClick={saveAll}
+            >
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+            <BackButton href="/admin/assignments" />
+          </div>
+        </>
       )}
     </>
   );

@@ -18,9 +18,15 @@ export class DashboardController {
     return this.service.adminStats();
   }
 
-  @Roles(UserRole.EMPLOYEE)
+  @Roles(UserRole.TASK_MANAGER, UserRole.EMPLOYEE)
   @Get('employee')
   employee(@CurrentUser() user: AuthUserPayload) {
+    return this.service.employeeStats(user);
+  }
+
+  @Roles(UserRole.TASK_MANAGER)
+  @Get('task-manager')
+  taskManager(@CurrentUser() user: AuthUserPayload) {
     return this.service.employeeStats(user);
   }
 }

@@ -10,15 +10,15 @@ import {
 } from 'class-validator';
 
 export class CreateJobWorkTypeDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Work Type Name' })
   @IsString()
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty()
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  code: string;
+  code?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

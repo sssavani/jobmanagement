@@ -54,13 +54,6 @@ export default function JobsPage() {
 
   const confirmDelete = async () => {
     if (!deleting) return;
-    if (deleting.canDelete === false || (deleting.assignedTaskCount ?? 0) > 0) {
-      toast.error(
-        `Cannot delete job "${deleting.jobNumber}" because work is already assigned to employee(s).`,
-      );
-      setDeleting(null);
-      return;
-    }
     setDeletingBusy(true);
     try {
       await deleteJob(deleting.id);
@@ -86,7 +79,7 @@ export default function JobsPage() {
           </Link>
         }
       />
-      <Form
+      <Form autoComplete="off"
         className="row g-2 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();
@@ -147,7 +140,7 @@ export default function JobsPage() {
             { key: 'title', header: 'Title', render: (r) => r.title },
             {
               key: 'customer',
-              header: 'Customer',
+              header: 'Company Name',
               render: (r) => formatCustomerLabel(r.customer),
             },
             {
@@ -174,47 +167,30 @@ export default function JobsPage() {
             {
               key: 'actions',
               header: 'Actions',
-              render: (r) => {
-                const locked =
-                  r.canDelete === false || (r.assignedTaskCount ?? 0) > 0;
-                return (
-                  <div className="d-flex gap-1 justify-content-end flex-wrap">
-                    <Link
-                      href={`/admin/jobs/${r.id}`}
-                      className="btn btn-sm btn-outline-secondary"
-                    >
-                      View
-                    </Link>
-                    <Link
-                      href={`/admin/jobs/${r.id}/edit`}
-                      className="btn btn-sm btn-outline-primary"
-                    >
-                      Edit
-                    </Link>
-                    <Button
-                      size="sm"
-                      variant="outline-danger"
-                      disabled={locked}
-                      title={
-                        locked
-                          ? 'Cannot delete: one or more tasks are assigned to employees'
-                          : 'Delete job'
-                      }
-                      onClick={() => {
-                        if (locked) {
-                          toast.error(
-                            `Cannot delete job "${r.jobNumber}" because ${(r.assignedTaskCount ?? 0)} work task(s) are already assigned to employee(s).`,
-                          );
-                          return;
-                        }
-                        setDeleting(r);
-                      }}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                );
-              },
+              render: (r) => (
+                <div className="d-flex gap-1 justify-content-end flex-wrap">
+                  <Link
+                    href={`/admin/jobs/${r.id}`}
+                    className="btn btn-sm btn-outline-secondary"
+                  >
+                    View
+                  </Link>
+                  <Link
+                    href={`/admin/jobs/${r.id}/edit`}
+                    className="btn btn-sm btn-outline-primary"
+                  >
+                    Edit
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="outline-danger"
+                    title="Delete job"
+                    onClick={() => setDeleting(r)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              ),
             },
           ]}
         />
@@ -234,7 +210,7 @@ export default function JobsPage() {
         title="Delete job"
         message={
           deleting
-            ? `Delete job "${deleting.jobNumber}" — ${deleting.title}? This cannot be undone.`
+            ? `Delete job "${deleting.jobNumber}" — ${deleting.title}? Related work types and assignments will also be removed. This cannot be undone.`
             : ''
         }
         confirmLabel="Delete"
