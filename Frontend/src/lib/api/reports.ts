@@ -1,9 +1,8 @@
 import { api } from '@/lib/api';
 import type {
-  EmployeeReportResponse,
-  ExpenseReportResponse,
   JobReportResponse,
   StockReportResponse,
+  TaskManagerReportResponse,
 } from '@/types';
 
 export type JobReportQuery = {
@@ -13,19 +12,11 @@ export type JobReportQuery = {
   customerId?: number;
 };
 
-export type EmployeeReportQuery = {
+export type TaskManagerReportQuery = {
   from?: string;
   to?: string;
-  employeeId?: number;
+  taskManagerId?: number;
   status?: string;
-};
-
-export type ExpenseReportQuery = {
-  from?: string;
-  to?: string;
-  status?: string;
-  employeeId?: number;
-  category?: string;
 };
 
 export type StockReportQuery = {
@@ -39,17 +30,13 @@ export async function fetchJobReport(query: JobReportQuery = {}) {
   return data;
 }
 
-export async function fetchEmployeeReport(query: EmployeeReportQuery = {}) {
-  const { data } = await api.get<EmployeeReportResponse>('/reports/employees', {
-    params: query,
-  });
-  return data;
-}
-
-export async function fetchExpenseReport(query: ExpenseReportQuery = {}) {
-  const { data } = await api.get<ExpenseReportResponse>('/reports/expenses', {
-    params: query,
-  });
+export async function fetchTaskManagerReport(
+  query: TaskManagerReportQuery = {},
+) {
+  const { data } = await api.get<TaskManagerReportResponse>(
+    '/reports/task-managers',
+    { params: query },
+  );
   return data;
 }
 

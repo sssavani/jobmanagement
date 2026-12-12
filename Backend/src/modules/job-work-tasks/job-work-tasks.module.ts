@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { TaskManager } from '../task-managers/entities/task-manager.entity.js';
 import { Job } from '../jobs/entities/job.entity.js';
 import { JobWorkType } from '../job-work-types/entities/job-work-type.entity.js';
+import { JobAttachment } from '../job-attachments/entities/job-attachment.entity.js';
 import { JobsModule } from '../jobs/jobs.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { JobWorkAssignment } from './entities/job-work-assignment.entity.js';
@@ -21,6 +22,7 @@ import { JobWorkTasksService } from './job-work-tasks.service.js';
       Job,
       JobWorkType,
       TaskManager,
+      JobAttachment,
     ]),
     NotificationsModule,
     forwardRef(() => JobsModule),

@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -22,6 +23,7 @@ import { EnsureDayAttendanceDto } from './dto/ensure-day-attendance.dto.js';
 import { MonthlySalaryReportQueryDto } from './dto/monthly-salary-report-query.dto.js';
 import { SalaryAdvanceQueryDto } from './dto/salary-advance-query.dto.js';
 import { SalaryPaymentQueryDto } from './dto/salary-payment-query.dto.js';
+import { SalarySlipQueryDto } from './dto/salary-slip-query.dto.js';
 import { SalaryService } from './salary.service.js';
 
 @ApiTags('salary')
@@ -89,6 +91,22 @@ export class SalaryController {
     @CurrentUser() user: AuthUserPayload,
   ) {
     return this.service.createPayment(dto, user);
+  }
+
+  @Get('payments/:id/slip')
+  @RequirePermission('salary.payments.view')
+  async paymentSlip(
+    @Param('id', ParseIntPipe) id: number,
+    @Query() query: SalarySlipQueryDto,
+  ) {
+    const { pdf, fileName } = await this.service.getPaymentSlip(
+      id,
+      query.lang ?? 'en',
+    );
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${fileName}"`,
+    });
   }
 
   @Delete('payments/:id')

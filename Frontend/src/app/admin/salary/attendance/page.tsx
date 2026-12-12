@@ -116,7 +116,9 @@ export default function AttendancePage() {
         employeeIds: selectedIds,
       });
       toast.success(
-        `Marked ${selectedIds.length} employee(s) as ${status.toLowerCase()}`,
+        `Marked ${selectedIds.length} employee(s) as ${status
+          .replace(/_/g, ' ')
+          .toLowerCase()}`,
       );
       setSelectedIds([]);
       setMarks(
@@ -142,7 +144,7 @@ export default function AttendancePage() {
     <>
       <PageHeader
         title="Attendance"
-        subtitle="Defaults to present Mon–Sat (Sunday absent). Override as needed."
+        subtitle="Defaults to absent. Mark employees present or half day absent (counts as half a day's salary)."
       />
 
       <Form autoComplete="off"
@@ -208,6 +210,22 @@ export default function AttendancePage() {
           <Button
             type="button"
             size="sm"
+            variant="primary"
+            style={{
+              backgroundColor: '#0d6efd',
+              borderColor: '#0d6efd',
+              color: '#ffffff',
+            }}
+            onClick={() => applyMark(AttendanceStatus.HALF_DAY_ABSENT)}
+            disabled={!!saving || !selectedIds.length || !date}
+          >
+            {saving === AttendanceStatus.HALF_DAY_ABSENT
+              ? 'Saving…'
+              : 'Half Day'}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             variant="outline-danger"
             onClick={() => applyMark(AttendanceStatus.ABSENT)}
             disabled={!!saving || !selectedIds.length || !date}
@@ -253,16 +271,9 @@ export default function AttendancePage() {
               header: 'Attendance',
               render: (r) => {
                 const mark = attendanceByEmployeeId.get(r.id);
-                const [y, m, d] = date.split('-').map(Number);
-                const isSunday = new Date(y, m - 1, d).getDay() === 0;
                 return (
                   <StatusBadge
-                    status={
-                      mark?.status ??
-                      (isSunday
-                        ? AttendanceStatus.ABSENT
-                        : AttendanceStatus.PRESENT)
-                    }
+                    status={mark?.status ?? AttendanceStatus.ABSENT}
                   />
                 );
               },

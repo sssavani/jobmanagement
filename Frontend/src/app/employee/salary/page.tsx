@@ -147,6 +147,13 @@ export default function EmployeeSalaryPage() {
             </Col>
             <Col md={4} lg>
               <StatCard
+                title="Overtime"
+                value={formatMoney(data.summary.overtime ?? 0)}
+                icon="bi-clock-history"
+              />
+            </Col>
+            <Col md={4} lg>
+              <StatCard
                 title="Paid"
                 value={formatMoney(data.summary.paid)}
                 icon="bi-cash"

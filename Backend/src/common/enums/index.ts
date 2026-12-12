@@ -88,6 +88,7 @@ export enum Gender {
 export enum AttendanceStatus {
   PRESENT = 'PRESENT',
   ABSENT = 'ABSENT',
+  HALF_DAY_ABSENT = 'HALF_DAY_ABSENT',
 }
 
 export enum SalaryPaymentMethod {

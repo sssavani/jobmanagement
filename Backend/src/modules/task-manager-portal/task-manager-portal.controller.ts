@@ -31,6 +31,14 @@ export class TaskManagerPortalController {
     return this.tasks.findTaskManagerWork(user.sub, status);
   }
 
+  @Get('my-work/jobs/:jobId')
+  myWorkJob(
+    @Param('jobId', ParseIntPipe) jobId: number,
+    @CurrentUser() user: AuthUserPayload,
+  ) {
+    return this.tasks.findTaskManagerJobWork(jobId, user.sub);
+  }
+
   @Get('my-work/:id')
   myWorkItem(
     @Param('id', ParseIntPipe) id: number,

@@ -1,14 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { IsDateString, IsEnum, IsInt, IsOptional } from 'class-validator';
 import {
-  IsDateString,
-  IsEnum,
-  IsInt,
-  IsOptional,
-  IsString,
-} from 'class-validator';
-import {
-  ExpenseStatus,
   JobStatus,
   JobWorkTaskStatus,
 } from '../../../common/enums/index.js';
@@ -38,35 +31,17 @@ export class JobReportQueryDto extends ReportDateQueryDto {
   customerId?: number;
 }
 
-export class EmployeeReportQueryDto extends ReportDateQueryDto {
+export class TaskManagerReportQueryDto extends ReportDateQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  employeeId?: number;
+  taskManagerId?: number;
 
   @ApiPropertyOptional({ enum: JobWorkTaskStatus })
   @IsOptional()
   @IsEnum(JobWorkTaskStatus)
   status?: JobWorkTaskStatus;
-}
-
-export class ExpenseReportQueryDto extends ReportDateQueryDto {
-  @ApiPropertyOptional({ enum: ExpenseStatus })
-  @IsOptional()
-  @IsEnum(ExpenseStatus)
-  status?: ExpenseStatus;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  employeeId?: number;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  category?: string;
 }
 
 export class StockReportQueryDto {

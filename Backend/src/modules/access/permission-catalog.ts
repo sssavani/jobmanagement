@@ -77,19 +77,28 @@ export const PERMISSION_CATALOG: PermissionModule[] = [
         ],
       },
       {
-        key: 'payments',
-        label: 'Payments',
-        actions: [...CRUD],
-      },
-      {
         key: 'advance',
         label: 'Advance',
         actions: [...CRUD],
       },
       {
+        key: 'overtime',
+        label: 'Overtime',
+        actions: [
+          { key: 'view', label: 'View hours & payment' },
+          { key: 'add', label: 'Add overtime' },
+          { key: 'delete', label: 'Delete' },
+        ],
+      },
+      {
         key: 'monthly_report',
         label: 'Monthly report',
         actions: [{ key: 'view', label: 'View' }],
+      },
+      {
+        key: 'payments',
+        label: 'Payments',
+        actions: [...CRUD],
       },
     ],
   },
@@ -129,13 +138,8 @@ export const PERMISSION_CATALOG: PermissionModule[] = [
         actions: [{ key: 'view', label: 'View' }],
       },
       {
-        key: 'employee',
-        label: 'Employee',
-        actions: [{ key: 'view', label: 'View' }],
-      },
-      {
-        key: 'expense',
-        label: 'Expense',
+        key: 'task_manager',
+        label: 'Task Manager',
         actions: [{ key: 'view', label: 'View' }],
       },
       {

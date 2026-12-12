@@ -9,7 +9,7 @@ import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
+import { CheckboxGrid } from '@/components/forms/CheckboxGrid';
 import {
   createJobSchema,
   toDateTimeLocalValue,
@@ -246,29 +246,26 @@ function NewJobContent() {
                   {form.formState.errors.dueDate?.message}
                 </Form.Control.Feedback>
               </Col>
-              <Col md={6}>
+              <Col xs={12}>
                 <Form.Label>
                   Work types <span className="text-danger">*</span>
                 </Form.Label>
-                <SearchableMultiSelect
+                <CheckboxGrid
+                  idPrefix="new-job-wt"
                   options={workTypeOptions}
                   value={selectedIds}
                   onChange={(next) =>
                     form.setValue('workTypeIds', next, { shouldValidate: true })
                   }
-                  placeholder="Select work types"
-                  searchPlaceholder="Search work types…"
                   isInvalid={!!form.formState.errors.workTypeIds}
-                  emptyMessage="No work types match your search"
+                  emptyMessage="No active work types"
                 />
                 {form.formState.errors.workTypeIds ? (
                   <div className="invalid-feedback d-block">
                     {form.formState.errors.workTypeIds.message}
                   </div>
                 ) : (
-                  <Form.Text muted>
-                    Search and select one or more work types for this job.
-                  </Form.Text>
+                  <Form.Text muted>Select one or more work types for this job.</Form.Text>
                 )}
               </Col>
               <Col md={6}>

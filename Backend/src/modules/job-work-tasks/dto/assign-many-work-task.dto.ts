@@ -26,4 +26,11 @@ export class AssignManyWorkTaskDto {
   @IsOptional()
   @IsString()
   remarks?: string;
+
+  @ApiPropertyOptional({
+    description: 'Work type description / instructions shown to task managers',
+  })
+  @IsOptional()
+  @IsString()
+  description?: string;
 }

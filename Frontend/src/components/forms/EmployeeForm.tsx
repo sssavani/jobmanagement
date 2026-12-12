@@ -41,13 +41,21 @@ export function EmployeeForm({
       name: '',
       mobile: '',
       gender: Gender.MALE,
-      joiningDate: todayDateInputValue(),
+      joiningDate: '',
       status: UserStatus.ACTIVE,
       salaryType: SalaryType.DAILY,
       salaryAmount: 0,
       ...initialValues,
     },
   });
+
+  // Default to today's date on the client only, after mount (avoids reading
+  // the current time during prerender).
+  useEffect(() => {
+    if (!form.getValues('joiningDate')) {
+      form.setValue('joiningDate', todayDateInputValue());
+    }
+  }, [form]);
 
   const gender = form.watch('gender');
 

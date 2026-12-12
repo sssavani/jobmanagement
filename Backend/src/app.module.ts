@@ -26,6 +26,7 @@ import { JobWorkTasksModule } from './modules/job-work-tasks/job-work-tasks.modu
 import { JobWorkTypesModule } from './modules/job-work-types/job-work-types.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
+import { OvertimeModule } from './modules/overtime/overtime.module.js';
 import { SalaryModule } from './modules/salary/salary.module.js';
 import { StockModule } from './modules/stock/stock.module.js';
 
@@ -69,6 +70,7 @@ import { StockModule } from './modules/stock/stock.module.js';
     ExpensesModule,
     StockModule,
     SalaryModule,
+    OvertimeModule,
     ReportsModule,
     EmployeePortalModule,
     TaskManagerPortalModule,

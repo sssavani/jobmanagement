@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Employee } from '../employees/entities/employee.entity.js';
+import { Overtime } from '../overtime/entities/overtime.entity.js';
 import { Attendance } from './entities/attendance.entity.js';
 import { SalaryAdvance } from './entities/salary-advance.entity.js';
 import { SalaryPayment } from './entities/salary-payment.entity.js';
@@ -14,6 +15,7 @@ import { SalaryService } from './salary.service.js';
       Attendance,
       SalaryPayment,
       SalaryAdvance,
+      Overtime,
       Employee,
     ]),
   ],

@@ -21,7 +21,10 @@ async function bootstrap() {
     }),
   );
   const corsOrigin = config.get<string>('corsOrigin') ?? 'http://localhost:3000';
-  app.enableCors({ origin: corsOrigin.split(',').map((o) => o.trim()) });
+  app.enableCors({
+    origin: corsOrigin.split(',').map((o) => o.trim()),
+    exposedHeaders: ['Content-Disposition'],
+  });
 
   const uploadPath = config.get<string>('storage.localPath') ?? './uploads';
   app.useStaticAssets(join(process.cwd(), uploadPath), {

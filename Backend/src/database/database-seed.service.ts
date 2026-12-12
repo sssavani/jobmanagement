@@ -82,7 +82,10 @@ export class DatabaseSeedService implements OnModuleInit {
     for (const wt of WORK_TYPES) {
       const existing = await this.workTypeRepo.findOne({
         where: { code: wt.code },
+        withDeleted: true,
       });
+      // A default work type that was deleted on purpose stays deleted.
+      if (existing?.deletedAt) continue;
       if (!existing) {
         await this.workTypeRepo.save(
           this.workTypeRepo.create({

@@ -8,6 +8,14 @@ export async function fetchTaskManagerMyWork(status?: JobWorkTaskStatus) {
   return data;
 }
 
+/** Every work type on the job (including ones assigned to other task managers). */
+export async function fetchTaskManagerJobWork(jobId: number) {
+  const { data } = await api.get<JobWorkTask[]>(
+    `/task-manager/my-work/jobs/${jobId}`,
+  );
+  return data;
+}
+
 export async function fetchTaskManagerMyWorkItem(id: number) {
   const { data } = await api.get<JobWorkTask>(`/task-manager/my-work/${id}`);
   return data;

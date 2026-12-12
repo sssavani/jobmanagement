@@ -10,6 +10,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StatCard } from '@/components/ui/StatCard';
 import {
   createSalaryPayment,
+  downloadSalarySlip,
   fetchAttendanceEmployees,
   fetchMonthlySalaryReport,
 } from '@/lib/api/salary';
@@ -97,7 +98,7 @@ function NewSalaryPaymentContent() {
       const row = report.rows[0] ?? null;
       setSummary(row);
       if (row && !amountTouched) {
-        setAmount(row.balance > 0 ? String(row.balance) : String(row.payable));
+        setAmount(String(Math.max(row.balance, 0)));
       }
     } catch (e) {
       toast.error(getApiErrorMessage(e));
@@ -119,7 +120,7 @@ function NewSalaryPaymentContent() {
     }
     setSaving(true);
     try {
-      await createSalaryPayment({
+      const payment = await createSalaryPayment({
         employeeId,
         year,
         month,
@@ -129,6 +130,13 @@ function NewSalaryPaymentContent() {
         notes: notes || undefined,
       });
       toast.success('Salary payment recorded');
+      try {
+        await downloadSalarySlip(payment.id);
+      } catch {
+        toast.warning(
+          'Payment saved, but the salary slip could not be downloaded. Use Print in Salary payments.',
+        );
+      }
       router.push('/admin/salary/payments');
     } catch (err) {
       toast.error(getApiErrorMessage(err));
@@ -218,22 +226,52 @@ function NewSalaryPaymentContent() {
           summaryLoading && !summary ? (
             <LoadingSpinner />
           ) : summary ? (
-            <Row className="g-3 mb-3">
-              <Col md={4}>
+            <Row className="g-3 mb-3 row-cols-1 row-cols-md-3 row-cols-xl-4">
+              <Col>
                 <StatCard
                   title="Days present"
                   value={summary.presentDays}
                   icon="bi-check-circle"
                 />
               </Col>
-              <Col md={4}>
+              <Col>
                 <StatCard
-                  title="Total payment amount"
+                  title="Salary"
                   value={formatMoney(summary.payable)}
                   icon="bi-wallet2"
                 />
               </Col>
-              <Col md={4}>
+              <Col>
+                <StatCard
+                  title={`Overtime${summary.overtimeHours ? ` (${summary.overtimeHours} h)` : ''}`}
+                  value={formatMoney(summary.overtimeAmount ?? 0)}
+                  icon="bi-clock-history"
+                />
+              </Col>
+              <Col>
+                <StatCard
+                  title="Total payment amount"
+                  value={formatMoney(
+                    summary.payable + (summary.overtimeAmount ?? 0),
+                  )}
+                  icon="bi-cash-stack"
+                />
+              </Col>
+              <Col>
+                <StatCard
+                  title="Advance"
+                  value={formatMoney(summary.advance ?? 0)}
+                  icon="bi-cash-coin"
+                />
+              </Col>
+              <Col>
+                <StatCard
+                  title="Already paid"
+                  value={formatMoney(summary.paid ?? 0)}
+                  icon="bi-cash"
+                />
+              </Col>
+              <Col>
                 <StatCard
                   title="Balance"
                   value={formatMoney(summary.balance)}

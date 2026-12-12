@@ -50,6 +50,7 @@ function JobAssignmentContent() {
   const [tasks, setTasks] = useState<JobWorkTask[]>([]);
   const [taskManagers, setTaskManagers] = useState<TaskManager[]>([]);
   const [selection, setSelection] = useState<Record<number, number[]>>({});
+  const [descriptions, setDescriptions] = useState<Record<number, string>>({});
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -66,10 +67,13 @@ function JobAssignmentContent() {
       setTasks(t);
       setTaskManagers(tm.data);
       const next: Record<number, number[]> = {};
+      const nextDesc: Record<number, string> = {};
       t.forEach((task) => {
         next[task.id] = normalizeSlots(getTaskAssigneeIds(task));
+        nextDesc[task.id] = task.description ?? '';
       });
       setSelection(next);
+      setDescriptions(nextDesc);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -85,9 +89,12 @@ function JobAssignmentContent() {
     () =>
       tasks.filter((task) => {
         const selected = selection[task.id] ?? [];
-        return !sameIds(selected, getTaskAssigneeIds(task));
+        const descChanged =
+          (descriptions[task.id] ?? '').trim() !==
+          (task.description ?? '').trim();
+        return !sameIds(selected, getTaskAssigneeIds(task)) || descChanged;
       }),
-    [tasks, selection],
+    [tasks, selection, descriptions],
   );
 
   const setSlot = (taskId: number, index: number, value: number) => {
@@ -143,7 +150,12 @@ function JobAssignmentContent() {
           const ids = [
             ...new Set((selection[task.id] ?? []).filter((id) => id > 0)),
           ];
-          return assignWorkTaskTaskManagers(task.id, ids);
+          return assignWorkTaskTaskManagers(
+            task.id,
+            ids,
+            undefined,
+            (descriptions[task.id] ?? '').trim(),
+          );
         }),
       );
       toast.success(
@@ -295,6 +307,26 @@ function JobAssignmentContent() {
                             </Form.Select>
                           </div>
                         ))}
+                      </div>
+
+                      <div>
+                        <Form.Label className="mb-1 small">
+                          Description
+                        </Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={2}
+                          size="sm"
+                          disabled={saving}
+                          value={descriptions[task.id] ?? ''}
+                          onChange={(e) =>
+                            setDescriptions((prev) => ({
+                              ...prev,
+                              [task.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Instructions for the task manager"
+                        />
                       </div>
 
                       {task.jobWorkType?.attachmentEnabled ? (

@@ -18,6 +18,7 @@ import { TaskManager } from '../task-managers/entities/task-manager.entity.js';
 import { Job } from '../jobs/entities/job.entity.js';
 import { JobsService } from '../jobs/jobs.service.js';
 import { JobWorkType } from '../job-work-types/entities/job-work-type.entity.js';
+import { JobAttachment } from '../job-attachments/entities/job-attachment.entity.js';
 import type { AuthUserPayload } from '../auth/interfaces/auth-user.interface.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { JobWorkAssignment } from './entities/job-work-assignment.entity.js';
@@ -62,6 +63,8 @@ export class JobWorkTasksService {
     private readonly historyRepo: Repository<JobWorkStatusHistory>,
     @InjectRepository(TaskManager)
     private readonly taskManagerRepo: Repository<TaskManager>,
+    @InjectRepository(JobAttachment)
+    private readonly attachmentRepo: Repository<JobAttachment>,
     private readonly jobStatusSync: JobStatusSyncService,
     private readonly notifications: NotificationsService,
     @Inject(forwardRef(() => JobsService))
@@ -205,6 +208,9 @@ export class JobWorkTasksService {
     // which can soft-delete newly inserted rows.
     await this.taskRepo.update(task.id, {
       assignedTaskManagerId: primaryId,
+      ...(dto.description !== undefined
+        ? { description: dto.description.trim() || null }
+        : {}),
     });
 
     await this.syncTaskStatusFromAssignees(task.id);
@@ -348,8 +354,8 @@ export class JobWorkTasksService {
           fresh.reworkRemarks = dto.remarks?.trim() || null;
           fresh.completedAt = null;
         }
-        if (newStatus === JobWorkTaskStatus.COMPLETED) {
-          fresh.remarks = dto.remarks?.trim() || null;
+        if (newStatus === JobWorkTaskStatus.COMPLETED && dto.remarks?.trim()) {
+          fresh.remarks = dto.remarks.trim();
         }
         await this.taskRepo.save(fresh);
       }
@@ -401,6 +407,58 @@ export class JobWorkTasksService {
     );
     if (!status) return mapped;
     return mapped.filter((task) => (task.myStatus ?? task.status) === status);
+  }
+
+  /**
+   * All work types of a job, visible to a Task Manager who is assigned to at
+   * least one of them. `isAssignedToMe` tells which ones this TM may update.
+   */
+  async findTaskManagerJobWork(
+    jobId: number,
+    userId: number,
+  ): Promise<(JobWorkTaskWithAssignees & { isAssignedToMe: boolean })[]> {
+    const uid = Number(userId);
+    const tasks = await this.taskRepo.find({
+      where: { jobId },
+      relations: {
+        job: { customer: true },
+        jobWorkType: true,
+        assignedTaskManager: true,
+        assignments: { taskManager: true },
+      },
+      order: { sequence: 'ASC' },
+    });
+    const withAssignees = tasks.map((task) => this.withActiveAssignees(task));
+    const enriched = await this.attachJobSummaryToTasks(withAssignees);
+
+    // Documents uploaded against each work type (by admin or any task manager).
+    const taskIds = enriched.map((t) => t.id);
+    const workAttachments = taskIds.length
+      ? await this.attachmentRepo.find({
+          where: { jobId, jobWorkTaskId: In(taskIds) },
+          order: { createdAt: 'DESC', id: 'DESC' },
+        })
+      : [];
+
+    const result = enriched.map((task) => {
+      const isAssignedToMe = task.assignedTaskManagerIds.some(
+        (id) => Number(id) === uid,
+      );
+      const view = isAssignedToMe
+        ? this.withTaskManagerView(task, uid)
+        : Object.assign(task, { myStatus: undefined });
+      return Object.assign(view, {
+        isAssignedToMe,
+        workAttachments: workAttachments.filter(
+          (a) => a.jobWorkTaskId === task.id,
+        ),
+      });
+    });
+
+    if (!result.some((t) => t.isAssignedToMe)) {
+      throw new ForbiddenException('Not assigned to this job');
+    }
+    return result;
   }
 
   async findTaskManagerWorkItem(
@@ -610,16 +668,6 @@ export class JobWorkTasksService {
     }
     if (to === JobWorkTaskStatus.ON_HOLD && !remarks?.trim()) {
       throw new BadRequestException('Remarks required when putting on hold');
-    }
-    if (to === JobWorkTaskStatus.COMPLETED && !remarks?.trim()) {
-      throw new BadRequestException('Remarks required when completing work');
-    }
-    if (
-      from === JobWorkTaskStatus.COMPLETED &&
-      to === JobWorkTaskStatus.IN_PROGRESS &&
-      !remarks?.trim()
-    ) {
-      throw new BadRequestException('Remarks required when starting rework');
     }
   }
 

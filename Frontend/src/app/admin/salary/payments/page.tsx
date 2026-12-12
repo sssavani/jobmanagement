@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button, Form } from 'react-bootstrap';
+import { Button, Dropdown, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -13,6 +13,9 @@ import {
   deleteSalaryPayment,
   fetchAttendanceEmployees,
   fetchSalaryPayments,
+  printSalarySlip,
+  SLIP_LANGUAGE_OPTIONS,
+  type SlipLanguage,
 } from '@/lib/api/salary';
 import type { Employee, SalaryPayment } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -41,6 +44,7 @@ export default function SalaryPaymentsPage() {
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<SalaryPayment | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
+  const [printingId, setPrintingId] = useState<number | null>(null);
   const [employeeIdInput, setEmployeeIdInput] = useState(0);
   const [yearInput, setYearInput] = useState(0);
   const [monthInput, setMonthInput] = useState(0);
@@ -94,6 +98,17 @@ export default function SalaryPaymentsPage() {
     if (!ready) return;
     load();
   }, [ready, load]);
+
+  const printSlip = async (id: number, lang: SlipLanguage) => {
+    setPrintingId(id);
+    try {
+      await printSalarySlip(id, lang);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e));
+    } finally {
+      setPrintingId(null);
+    }
+  };
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -232,6 +247,32 @@ export default function SalaryPaymentsPage() {
               key: 'notes',
               header: 'Notes',
               render: (r) => r.notes || '—',
+            },
+            {
+              key: 'print',
+              header: 'Print',
+              render: (r) => (
+                <Dropdown>
+                  <Dropdown.Toggle
+                    size="sm"
+                    variant="outline-secondary"
+                    disabled={printingId === r.id}
+                  >
+                    <i className="bi bi-printer me-1" />
+                    {printingId === r.id ? 'Preparing…' : 'Print'}
+                  </Dropdown.Toggle>
+                  <Dropdown.Menu popperConfig={{ strategy: 'fixed' }}>
+                    {SLIP_LANGUAGE_OPTIONS.map((opt) => (
+                      <Dropdown.Item
+                        key={opt.value}
+                        onClick={() => printSlip(r.id, opt.value)}
+                      >
+                        {opt.label}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown>
+              ),
             },
             {
               key: 'actions',

@@ -19,5 +19,7 @@ export function toDateInputValue(value?: string | null): string {
 }
 
 export function todayDateInputValue(): string {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

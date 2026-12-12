@@ -203,6 +203,13 @@ export default function SalaryReportPage() {
             </Col>
             <Col md={4} lg>
               <StatCard
+                title="Overtime"
+                value={formatMoney(data.summary.totalOvertime ?? 0)}
+                icon="bi-clock-history"
+              />
+            </Col>
+            <Col md={4} lg>
+              <StatCard
                 title="Balance"
                 value={formatMoney(data.summary.totalBalance)}
                 icon="bi-piggy-bank"
@@ -254,6 +261,14 @@ export default function SalaryReportPage() {
                 key: 'advance',
                 header: 'Advance',
                 render: (r) => formatMoney(r.advance ?? 0),
+              },
+              {
+                key: 'overtime',
+                header: 'Overtime',
+                render: (r) =>
+                  r.overtimeAmount
+                    ? `${formatMoney(r.overtimeAmount)} (${r.overtimeHours ?? 0} h)`
+                    : formatMoney(0),
               },
               {
                 key: 'balance',

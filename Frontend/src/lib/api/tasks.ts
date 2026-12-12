@@ -37,10 +37,11 @@ export async function assignWorkTaskTaskManagers(
   taskId: number,
   taskManagerIds: number[],
   remarks?: string,
+  description?: string,
 ) {
   const { data } = await api.post<JobWorkTask>(
     `/job-work-tasks/${taskId}/assign-task-managers`,
-    { taskManagerIds, remarks },
+    { taskManagerIds, remarks, description },
   );
   return data;
 }

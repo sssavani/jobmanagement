@@ -9,34 +9,34 @@ import { StatCard } from '@/components/ui/StatCard';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { fetchEmployeeReport } from '@/lib/api/reports';
-import { fetchEmployees } from '@/lib/api/employees';
-import type { Employee, EmployeeReportResponse } from '@/types';
+import { fetchTaskManagerReport } from '@/lib/api/reports';
+import { fetchTaskManagers } from '@/lib/api/taskManagers';
+import type { TaskManager, TaskManagerReportResponse } from '@/types';
 import { JobWorkTaskStatus } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
 
-export default function EmployeeReportPage() {
-  const [data, setData] = useState<EmployeeReportResponse | null>(null);
-  const [employees, setEmployees] = useState<Employee[]>([]);
+export default function TaskManagerReportPage() {
+  const [data, setData] = useState<TaskManagerReportResponse | null>(null);
+  const [taskManagers, setTaskManagers] = useState<TaskManager[]>([]);
   const [loading, setLoading] = useState(true);
   const [fromInput, setFromInput] = useState('');
   const [toInput, setToInput] = useState('');
   const [statusInput, setStatusInput] = useState('');
-  const [employeeIdInput, setEmployeeIdInput] = useState(0);
+  const [taskManagerIdInput, setTaskManagerIdInput] = useState(0);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [status, setStatus] = useState('');
-  const [employeeId, setEmployeeId] = useState(0);
+  const [taskManagerId, setTaskManagerId] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setData(
-        await fetchEmployeeReport({
+        await fetchTaskManagerReport({
           from: from || undefined,
           to: to || undefined,
           status: status || undefined,
-          employeeId: employeeId || undefined,
+          taskManagerId: taskManagerId || undefined,
         }),
       );
     } catch (e) {
@@ -44,7 +44,7 @@ export default function EmployeeReportPage() {
     } finally {
       setLoading(false);
     }
-  }, [from, to, status, employeeId]);
+  }, [from, to, status, taskManagerId]);
 
   useEffect(() => {
     load();
@@ -53,10 +53,14 @@ export default function EmployeeReportPage() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetchEmployees({ page: 1, limit: 100, status: 'ACTIVE' });
-        setEmployees(res.data);
+        const res = await fetchTaskManagers({
+          page: 1,
+          limit: 100,
+          status: 'ACTIVE',
+        });
+        setTaskManagers(res.data);
       } catch {
-        setEmployees([]);
+        setTaskManagers([]);
       }
     })();
   }, []);
@@ -70,21 +74,25 @@ export default function EmployeeReportPage() {
     }
   };
 
+  const label = (name?: string | null, username?: string | null) =>
+    `${name ?? '—'} (${username ?? '—'})`;
+
   return (
     <>
       <PageHeader
-        title="Employee work report"
-        subtitle="Assignments with work status by employee"
+        title="Task manager report"
+        subtitle="Assignments with work status by task manager"
       />
 
-      <Form autoComplete="off"
+      <Form
+        autoComplete="off"
         className="row g-3 mb-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();
           setFrom(fromInput);
           setTo(toInput);
           setStatus(statusInput);
-          setEmployeeId(employeeIdInput);
+          setTaskManagerId(taskManagerIdInput);
         }}
       >
         <Col md={2}>
@@ -104,15 +112,15 @@ export default function EmployeeReportPage() {
           />
         </Col>
         <Col md={3}>
-          <Form.Label>Employee</Form.Label>
+          <Form.Label>Task manager</Form.Label>
           <Form.Select
-            value={employeeIdInput}
-            onChange={(e) => setEmployeeIdInput(Number(e.target.value))}
+            value={taskManagerIdInput}
+            onChange={(e) => setTaskManagerIdInput(Number(e.target.value))}
           >
-            <option value={0}>All employees</option>
-            {employees.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name} ({e.employeeCode})
+            <option value={0}>All task managers</option>
+            {taskManagers.map((tm) => (
+              <option key={tm.id} value={tm.id}>
+                {tm.name} ({tm.username})
               </option>
             ))}
           </Form.Select>
@@ -162,18 +170,17 @@ export default function EmployeeReportPage() {
             ))}
           </Row>
 
-          {data.summary.byEmployee.length ? (
+          {data.summary.byTaskManager.length ? (
             <div className="mb-4">
-              <h2 className="h6 mb-2">By employee</h2>
+              <h2 className="h6 mb-2">By task manager</h2>
               <DataTable
-                rows={data.summary.byEmployee}
-                rowKey={(r) => r.employeeId}
+                rows={data.summary.byTaskManager}
+                rowKey={(r) => r.taskManagerId}
                 columns={[
                   {
-                    key: 'emp',
-                    header: 'Employee',
-                    render: (r) =>
-                      `${r.employeeName ?? '—'} (${r.employeeCode ?? '—'})`,
+                    key: 'tm',
+                    header: 'Task manager',
+                    render: (r) => label(r.taskManagerName, r.taskManagerUsername),
                   },
                   { key: 'total', header: 'Total', render: (r) => r.total },
                   { key: 'pending', header: 'Pending', render: (r) => r.pending },
@@ -200,10 +207,9 @@ export default function EmployeeReportPage() {
             emptyTitle="No assignments found for these filters"
             columns={[
               {
-                key: 'emp',
-                header: 'Employee',
-                render: (r) =>
-                  `${r.employeeName ?? '—'} (${r.employeeCode ?? '—'})`,
+                key: 'tm',
+                header: 'Task manager',
+                render: (r) => label(r.taskManagerName, r.taskManagerUsername),
               },
               {
                 key: 'job',

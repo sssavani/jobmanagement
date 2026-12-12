@@ -14,6 +14,7 @@ import { UsernameUniquenessService } from '../../common/services/username-unique
 import { generateCustomerCode } from '../../common/utils/code-generator.util.js';
 import { hashPassword } from '../../common/utils/password.util.js';
 import { Customer } from './entities/customer.entity.js';
+import { Job } from '../jobs/entities/job.entity.js';
 import { CreateCustomerDto } from './dto/create-customer.dto.js';
 import { UpdateCustomerDto } from './dto/update-customer.dto.js';
 import { CustomerQueryDto } from './dto/customer-query.dto.js';
@@ -23,6 +24,8 @@ export class CustomersService {
   constructor(
     @InjectRepository(Customer)
     private readonly repo: Repository<Customer>,
+    @InjectRepository(Job)
+    private readonly jobRepo: Repository<Job>,
     private readonly usernameUniqueness: UsernameUniquenessService,
   ) {}
 
@@ -48,7 +51,23 @@ export class CustomersService {
       .skip((page - 1) * limit)
       .take(limit);
 
-    const [data, total] = await qb.getManyAndCount();
+    const [rows, total] = await qb.getManyAndCount();
+
+    const counts = rows.length
+      ? await this.jobRepo
+          .createQueryBuilder('j')
+          .select('j.customer_id', 'customerId')
+          .addSelect('COUNT(*)', 'cnt')
+          .where('j.customer_id IN (:...ids)', { ids: rows.map((r) => r.id) })
+          .groupBy('j.customer_id')
+          .getRawMany<{ customerId: string; cnt: string }>()
+      : [];
+    const countMap = new Map(counts.map((c) => [Number(c.customerId), Number(c.cnt)]));
+    const data = rows.map((r) => {
+      const jobCount = countMap.get(r.id) ?? 0;
+      return Object.assign(r, { jobCount, canDelete: jobCount === 0 });
+    });
+
     return buildPaginatedResult(data, total, page, limit);
   }
 
@@ -136,6 +155,12 @@ export class CustomersService {
 
   async remove(id: number): Promise<void> {
     const c = await this.findOne(id);
+    const jobCount = await this.jobRepo.count({ where: { customerId: id } });
+    if (jobCount > 0) {
+      throw new BadRequestException(
+        `Cannot delete customer "${c.companyName || c.customerName}" because they have ${jobCount} job(s).`,
+      );
+    }
     // Free unique company name so it can be reused after soft-delete.
     if (c.companyName) {
       c.companyName = `${c.companyName}__deleted_${c.id}`;

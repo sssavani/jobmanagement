@@ -58,19 +58,24 @@ const NAV: NavItem[] = [
         permission: 'salary.attendance.view',
       },
       {
-        href: '/admin/salary/payments',
-        label: 'Payments',
-        permission: 'salary.payments.view',
-      },
-      {
         href: '/admin/salary/advances',
         label: 'Advance',
         permission: 'salary.advance.view',
       },
       {
+        href: '/admin/salary/overtime',
+        label: 'Overtime',
+        permission: 'salary.overtime.view',
+      },
+      {
         href: '/admin/reports/salary',
         label: 'Monthly report',
         permission: 'salary.monthly_report.view',
+      },
+      {
+        href: '/admin/salary/payments',
+        label: 'Payments',
+        permission: 'salary.payments.view',
       },
     ],
   },
@@ -111,14 +116,9 @@ const NAV: NavItem[] = [
         permission: 'reports.job.view',
       },
       {
-        href: '/admin/reports/employees',
-        label: 'Employee',
-        permission: 'reports.employee.view',
-      },
-      {
-        href: '/admin/reports/expenses',
-        label: 'Expense',
-        permission: 'reports.expense.view',
+        href: '/admin/reports/task-managers',
+        label: 'Task Manager',
+        permission: 'reports.task_manager.view',
       },
       {
         href: '/admin/reports/stock',
@@ -221,7 +221,14 @@ function AdminSidebarNav() {
               {open ? (
                 <div className="sidebar-submenu">
                   {item.children.map((child) => {
-                    const childActive = isActivePath(pathname, child.href);
+                    // Prefer the most specific sibling (e.g. /overtime/new over /overtime)
+                    const childActive =
+                      isActivePath(pathname, child.href) &&
+                      !item.children!.some(
+                        (other) =>
+                          other.href.length > child.href.length &&
+                          isActivePath(pathname, other.href),
+                      );
                     return (
                       <Link
                         key={child.href}

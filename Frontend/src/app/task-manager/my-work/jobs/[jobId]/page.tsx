@@ -14,7 +14,7 @@ import {
   downloadJobAttachment,
   fetchJobAttachments,
 } from '@/lib/api/attachments';
-import { fetchTaskManagerMyWork } from '@/lib/api/taskManagerWork';
+import { fetchTaskManagerJobWork } from '@/lib/api/taskManagerWork';
 import type { JobAttachment, JobWorkTask } from '@/types';
 import { JobWorkTaskStatus } from '@/types';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -40,8 +40,7 @@ function TaskManagerJobWorkContent() {
     if (!jobId) return;
     setLoading(true);
     try {
-      const all = await fetchTaskManagerMyWork();
-      const jobTasks = all.filter((t) => t.jobId === jobId);
+      const jobTasks = await fetchTaskManagerJobWork(jobId);
       setTasks(jobTasks);
       const fromJob =
         jobTasks[0]?.job?.attachmentSummary?.attachments ??
@@ -177,13 +176,67 @@ function TaskManagerJobWorkContent() {
           columns={[
             {
               key: 'seq',
-              header: 'Step',
-              render: (r) => r.sequence,
+              header: 'Sr. No',
+              render: (_r, index) => index + 1,
             },
             {
               key: 'type',
               header: 'Work type',
               render: (r) => r.jobWorkType?.name ?? '—',
+            },
+            {
+              key: 'description',
+              header: 'Description',
+              render: (r) =>
+                r.description?.trim() ? (
+                  <span style={{ whiteSpace: 'pre-wrap' }}>
+                    {r.description}
+                  </span>
+                ) : (
+                  '—'
+                ),
+            },
+            {
+              key: 'taskManager',
+              header: 'Task manager',
+              render: (r) => {
+                const names = (r.assignedTaskManagers ?? [])
+                  .map((tm) => tm.name)
+                  .filter(Boolean);
+                return names.length ? names.join(', ') : 'Unassigned';
+              },
+            },
+            {
+              key: 'download',
+              header: 'Download',
+              render: (r) =>
+                r.workAttachments?.length ? (
+                  <div className="d-flex flex-column gap-1">
+                    {r.workAttachments.map((a) => (
+                      <Button
+                        key={a.id}
+                        size="sm"
+                        variant="outline-secondary"
+                        className="text-start text-truncate"
+                        style={{ maxWidth: 240 }}
+                        title={`${a.fileName} — uploaded by ${
+                          a.uploadedByType === 'ADMIN'
+                            ? 'Admin'
+                            : a.uploadedByType === 'TASK_MANAGER'
+                              ? 'Task manager'
+                              : 'user'
+                        }`}
+                        disabled={downloadingId === a.id}
+                        onClick={() => onDownload(a)}
+                      >
+                        <i className="bi bi-download me-1" />
+                        {a.fileName}
+                      </Button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-muted small">—</span>
+                ),
             },
             {
               key: 'overall',
@@ -193,9 +246,14 @@ function TaskManagerJobWorkContent() {
             {
               key: 'mine',
               header: 'My status',
-              render: (r) => (
-                <StatusBadge status={r.myStatus ?? JobWorkTaskStatus.PENDING} />
-              ),
+              render: (r) =>
+                r.isAssignedToMe ? (
+                  <StatusBadge
+                    status={r.myStatus ?? JobWorkTaskStatus.PENDING}
+                  />
+                ) : (
+                  <span className="text-muted small">Not assigned to you</span>
+                ),
             },
             {
               key: 'remark',
@@ -211,14 +269,17 @@ function TaskManagerJobWorkContent() {
             {
               key: 'actions',
               header: '',
-              render: (r) => (
-                <Link
-                  href={`/task-manager/my-work/${r.id}`}
-                  className="btn btn-sm btn-outline-primary"
-                >
-                  Open
-                </Link>
-              ),
+              render: (r) =>
+                r.isAssignedToMe ? (
+                  <Link
+                    href={`/task-manager/my-work/${r.id}`}
+                    className="btn btn-sm btn-outline-primary"
+                  >
+                    Open
+                  </Link>
+                ) : (
+                  <span className="text-muted small">View only</span>
+                ),
             },
           ]}
         />

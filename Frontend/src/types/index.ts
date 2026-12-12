@@ -80,6 +80,7 @@ export enum Gender {
 export enum AttendanceStatus {
   PRESENT = 'PRESENT',
   ABSENT = 'ABSENT',
+  HALF_DAY_ABSENT = 'HALF_DAY_ABSENT',
 }
 
 export enum SalaryPaymentMethod {
@@ -231,6 +232,24 @@ export interface SalaryAdvance {
   createdAt?: string;
 }
 
+export interface Overtime {
+  id: number;
+  employeeId: number;
+  employee?: Employee;
+  overtimeDate: string;
+  hours: number;
+  ratePerHour: number;
+  amount: number;
+  notes?: string | null;
+  createdByAdminId?: number | null;
+  createdAt?: string;
+}
+
+export interface OvertimeListResponse {
+  summary: { count: number; totalHours: number; totalAmount: number };
+  rows: Overtime[];
+}
+
 export interface MonthlySalaryReportRow {
   employeeId: number;
   employeeName: string;
@@ -242,6 +261,8 @@ export interface MonthlySalaryReportRow {
   payable: number;
   paid: number;
   advance: number;
+  overtimeHours?: number;
+  overtimeAmount?: number;
   balance: number;
 }
 
@@ -253,6 +274,7 @@ export interface MonthlySalaryReportResponse {
     totalPayable: number;
     totalPaid: number;
     totalAdvance: number;
+    totalOvertime?: number;
     totalBalance: number;
     totalPresentDays: number;
     totalAbsentDays: number;
@@ -271,6 +293,8 @@ export interface Customer {
   gstNumber?: string | null;
   username?: string | null;
   status: UserStatus;
+  jobCount?: number;
+  canDelete?: boolean;
 }
 
 export interface JobWorkType {
@@ -309,11 +333,17 @@ export interface JobWorkTask {
   assignedTaskManagerIds?: number[];
   status: JobWorkTaskStatus;
   myStatus?: JobWorkTaskStatus;
+  /** Task Manager portal: true when the logged-in TM is assigned to this work type. */
+  isAssignedToMe?: boolean;
+  /** Task Manager portal: documents uploaded against this work type (admin or any TM). */
+  workAttachments?: JobAttachment[];
   quantity?: number | null;
   startDate?: string | null;
   dueDate?: string | null;
   startedAt?: string | null;
   completedAt?: string | null;
+  /** Set by admin at assignment time; shown to task managers with the work type. */
+  description?: string | null;
   remarks?: string | null;
   reworkRemarks?: string | null;
   job?: Job;
@@ -333,6 +363,9 @@ export interface JobAttachment {
   filePath: string;
   mimeType?: string;
   uploadedAt?: string;
+  createdAt?: string;
+  uploadedById?: number | null;
+  uploadedByType?: string | null;
 }
 
 export interface Job {
@@ -553,11 +586,11 @@ export interface JobReportResponse {
   rows: JobReportRow[];
 }
 
-export interface EmployeeReportRow {
+export interface TaskManagerReportRow {
   assignmentId: number;
-  employeeId: number;
-  employeeName?: string | null;
-  employeeCode?: string | null;
+  taskManagerId: number;
+  taskManagerName?: string | null;
+  taskManagerUsername?: string | null;
   jobId?: number | null;
   jobNumber?: string | null;
   jobTitle?: string | null;
@@ -569,14 +602,14 @@ export interface EmployeeReportRow {
   remarks?: string | null;
 }
 
-export interface EmployeeReportResponse {
+export interface TaskManagerReportResponse {
   summary: {
     totalAssignments: number;
     byStatus: { status: JobWorkTaskStatus; count: number }[];
-    byEmployee: {
-      employeeId: number;
-      employeeName?: string | null;
-      employeeCode?: string | null;
+    byTaskManager: {
+      taskManagerId: number;
+      taskManagerName?: string | null;
+      taskManagerUsername?: string | null;
       pending: number;
       inProgress: number;
       onHold: number;
@@ -584,33 +617,7 @@ export interface EmployeeReportResponse {
       total: number;
     }[];
   };
-  rows: EmployeeReportRow[];
-}
-
-export interface ExpenseReportRow {
-  id: number;
-  title: string;
-  expenseDate: string;
-  category: string;
-  expenseAmount: number;
-  restAmount: number;
-  status: ExpenseStatus;
-  employeeId: number;
-  employeeName?: string | null;
-  employeeCode?: string | null;
-  jobId?: number | null;
-  jobNumber?: string | null;
-  remarks?: string | null;
-}
-
-export interface ExpenseReportResponse {
-  summary: {
-    total: number;
-    totalAmount: number;
-    byStatus: { status: ExpenseStatus; count: number; amount: number }[];
-    byCategory: { category: string; count: number; amount: number }[];
-  };
-  rows: ExpenseReportRow[];
+  rows: TaskManagerReportRow[];
 }
 
 export interface StockReportRow {

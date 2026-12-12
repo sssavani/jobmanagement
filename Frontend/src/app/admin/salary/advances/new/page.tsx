@@ -6,6 +6,7 @@ import { Button, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { BackButton } from '@/components/ui/BackButton';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import {
   createSalaryAdvance,
   fetchAttendanceEmployees,
@@ -42,7 +43,7 @@ export default function NewSalaryAdvancePage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!employeeId || !amount || !description.trim() || !advanceDate) {
+    if (!employeeId || !amount || !advanceDate) {
       toast.error('Select employee and enter advance details');
       return;
     }
@@ -51,7 +52,7 @@ export default function NewSalaryAdvancePage() {
       await createSalaryAdvance({
         employeeId,
         amount: Number(amount),
-        description: description.trim(),
+        description: description.trim() || undefined,
         advanceDate,
       });
       toast.success('Advance recorded');
@@ -81,18 +82,18 @@ export default function NewSalaryAdvancePage() {
         <div className="d-flex flex-column gap-3 mb-3">
           <div>
             <Form.Label>Employee</Form.Label>
-            <Form.Select
-              required
+            <SearchableSelect
               value={employeeId}
-              onChange={(e) => setEmployeeId(Number(e.target.value))}
-            >
-              <option value={0}>Select employee</option>
-              {employees.map((emp) => (
-                <option key={emp.id} value={emp.id}>
-                  {emp.name} ({emp.employeeCode})
-                </option>
-              ))}
-            </Form.Select>
+              onChange={setEmployeeId}
+              placeholder="Select employee"
+              searchPlaceholder="Search by name or code"
+              emptyMessage="No employees found"
+              options={employees.map((emp) => ({
+                value: emp.id,
+                label: `${emp.name} (${emp.employeeCode})`,
+                searchText: `${emp.name} ${emp.employeeCode}`,
+              }))}
+            />
           </div>
           <div>
             <Form.Label>Advance date</Form.Label>
@@ -118,10 +119,9 @@ export default function NewSalaryAdvancePage() {
           <div>
             <Form.Label>Description</Form.Label>
             <Form.Control
-              required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Reason for advance"
+              placeholder="Optional"
             />
           </div>
         </div>
@@ -129,13 +129,7 @@ export default function NewSalaryAdvancePage() {
         <div className="d-flex flex-wrap gap-2">
           <Button
             type="submit"
-            disabled={
-              saving ||
-              !employeeId ||
-              !amount ||
-              !description.trim() ||
-              !advanceDate
-            }
+            disabled={saving || !employeeId || !amount || !advanceDate}
           >
             {saving ? 'Saving…' : 'Add advance'}
           </Button>

@@ -1,12 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsInt,
   IsNumber,
+  IsOptional,
   IsString,
   Min,
-  MinLength,
 } from 'class-validator';
 
 export class CreateSalaryAdvanceDto {
@@ -21,10 +21,10 @@ export class CreateSalaryAdvanceDto {
   @Min(0.01)
   amount: number;
 
-  @ApiProperty({ example: 'Festival advance' })
+  @ApiPropertyOptional({ example: 'Festival advance' })
+  @IsOptional()
   @IsString()
-  @MinLength(1)
-  description: string;
+  description?: string;
 
   @ApiProperty({ example: '2026-03-05' })
   @IsDateString()

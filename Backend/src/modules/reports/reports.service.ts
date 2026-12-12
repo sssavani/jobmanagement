@@ -2,21 +2,18 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
-  ExpenseStatus,
   JobStatus,
   JobWorkTaskStatus,
   StockMovementType,
 } from '../../common/enums/index.js';
 import { calculateJobProgress } from '../../common/utils/job-progress.util.js';
-import { Expense } from '../expenses/entities/expense.entity.js';
 import { JobWorkAssignment } from '../job-work-tasks/entities/job-work-assignment.entity.js';
 import { JobWorkTask } from '../job-work-tasks/entities/job-work-task.entity.js';
 import { Job } from '../jobs/entities/job.entity.js';
 import { StockItem } from '../stock/entities/stock-item.entity.js';
 import { StockMovement } from '../stock/entities/stock-movement.entity.js';
 import {
-  EmployeeReportQueryDto,
-  ExpenseReportQueryDto,
+  TaskManagerReportQueryDto,
   JobReportQueryDto,
   StockReportQueryDto,
 } from './dto/report-query.dto.js';
@@ -29,8 +26,6 @@ export class ReportsService {
     private readonly taskRepo: Repository<JobWorkTask>,
     @InjectRepository(JobWorkAssignment)
     private readonly assignmentRepo: Repository<JobWorkAssignment>,
-    @InjectRepository(Expense)
-    private readonly expenseRepo: Repository<Expense>,
     @InjectRepository(StockItem)
     private readonly stockItemRepo: Repository<StockItem>,
     @InjectRepository(StockMovement)
@@ -113,7 +108,7 @@ export class ReportsService {
     };
   }
 
-  async employeesReport(query: EmployeeReportQueryDto) {
+  async taskManagersReport(query: TaskManagerReportQueryDto) {
     const qb = this.assignmentRepo
       .createQueryBuilder('a')
       .leftJoinAndSelect('a.taskManager', 'taskManager')
@@ -125,9 +120,9 @@ export class ReportsService {
       .orderBy('taskManager.name', 'ASC')
       .addOrderBy('a.assigned_at', 'DESC');
 
-    if (query.employeeId) {
-      qb.andWhere('a.task_manager_id = :employeeId', {
-        employeeId: query.employeeId,
+    if (query.taskManagerId) {
+      qb.andWhere('a.task_manager_id = :taskManagerId', {
+        taskManagerId: query.taskManagerId,
       });
     }
     if (query.status) {
@@ -144,9 +139,6 @@ export class ReportsService {
 
     const rows = assignments.map((a) => ({
       assignmentId: a.id,
-      employeeId: a.taskManagerId,
-      employeeName: a.taskManager?.name ?? null,
-      employeeCode: a.taskManager?.username ?? null,
       taskManagerId: a.taskManagerId,
       taskManagerName: a.taskManager?.name ?? null,
       taskManagerUsername: a.taskManager?.username ?? null,
@@ -161,12 +153,12 @@ export class ReportsService {
       remarks: a.remarks ?? null,
     }));
 
-    const employeeSummaryMap = new Map<
+    const summaryMap = new Map<
       number,
       {
-        employeeId: number;
-        employeeName: string | null;
-        employeeCode: string | null;
+        taskManagerId: number;
+        taskManagerName: string | null;
+        taskManagerUsername: string | null;
         pending: number;
         inProgress: number;
         onHold: number;
@@ -176,19 +168,19 @@ export class ReportsService {
     >();
 
     for (const row of rows) {
-      let entry = employeeSummaryMap.get(row.employeeId);
+      let entry = summaryMap.get(row.taskManagerId);
       if (!entry) {
         entry = {
-          employeeId: row.employeeId,
-          employeeName: row.employeeName,
-          employeeCode: row.employeeCode,
+          taskManagerId: row.taskManagerId,
+          taskManagerName: row.taskManagerName,
+          taskManagerUsername: row.taskManagerUsername,
           pending: 0,
           inProgress: 0,
           onHold: 0,
           completed: 0,
           total: 0,
         };
-        employeeSummaryMap.set(row.employeeId, entry);
+        summaryMap.set(row.taskManagerId, entry);
       }
       entry.total += 1;
       if (row.status === JobWorkTaskStatus.PENDING) entry.pending += 1;
@@ -209,102 +201,11 @@ export class ReportsService {
           status,
           count: byStatusMap.get(status) ?? 0,
         })),
-        byEmployee: Array.from(employeeSummaryMap.values()),
+        byTaskManager: Array.from(summaryMap.values()),
       },
       rows,
     };
   }
-
-  async expensesReport(query: ExpenseReportQueryDto) {
-    const qb = this.expenseRepo
-      .createQueryBuilder('e')
-      .leftJoinAndSelect('e.employee', 'employee')
-      .leftJoinAndSelect('e.job', 'job')
-      .where('e.deleted_at IS NULL')
-      .orderBy('e.expense_date', 'DESC')
-      .addOrderBy('e.id', 'DESC');
-
-    if (query.status) qb.andWhere('e.status = :status', { status: query.status });
-    if (query.employeeId) {
-      qb.andWhere('e.employee_id = :employeeId', {
-        employeeId: query.employeeId,
-      });
-    }
-    if (query.category) {
-      qb.andWhere('e.category = :category', {
-        category: query.category.trim().toUpperCase().replace(/\s+/g, '_'),
-      });
-    }
-    if (query.from) {
-      qb.andWhere('e.expense_date >= :from', { from: query.from });
-    }
-    if (query.to) {
-      qb.andWhere('e.expense_date <= :to', { to: query.to });
-    }
-
-    const expenses = await qb.getMany();
-
-    const rows = expenses.map((e) => ({
-      id: e.id,
-      title: e.title,
-      expenseDate: e.expenseDate,
-      category: e.category,
-      expenseAmount: this.toNumber(e.expenseAmount),
-      restAmount: this.toNumber(e.restAmount),
-      status: e.status,
-      employeeId: e.employeeId,
-      employeeName: e.employee?.name ?? null,
-      employeeCode: e.employee?.employeeCode ?? null,
-      jobId: e.jobId ?? null,
-      jobNumber: e.job?.jobNumber ?? null,
-      remarks: e.remarks ?? null,
-    }));
-
-    const byStatusMap = new Map<string, { count: number; amount: number }>();
-    const byCategoryMap = new Map<string, { count: number; amount: number }>();
-    let totalAmount = 0;
-
-    for (const row of rows) {
-      totalAmount += row.expenseAmount;
-
-      const statusEntry = byStatusMap.get(row.status) ?? {
-        count: 0,
-        amount: 0,
-      };
-      statusEntry.count += 1;
-      statusEntry.amount += row.expenseAmount;
-      byStatusMap.set(row.status, statusEntry);
-
-      const catEntry = byCategoryMap.get(row.category) ?? {
-        count: 0,
-        amount: 0,
-      };
-      catEntry.count += 1;
-      catEntry.amount += row.expenseAmount;
-      byCategoryMap.set(row.category, catEntry);
-    }
-
-    return {
-      summary: {
-        total: rows.length,
-        totalAmount: Number(totalAmount.toFixed(2)),
-        byStatus: Object.values(ExpenseStatus).map((status) => ({
-          status,
-          count: byStatusMap.get(status)?.count ?? 0,
-          amount: Number((byStatusMap.get(status)?.amount ?? 0).toFixed(2)),
-        })),
-        byCategory: Array.from(byCategoryMap.entries()).map(
-          ([category, v]) => ({
-            category,
-            count: v.count,
-            amount: Number(v.amount.toFixed(2)),
-          }),
-        ),
-      },
-      rows,
-    };
-  }
-
   async stockReport(query: StockReportQueryDto) {
     const itemsQb = this.stockItemRepo
       .createQueryBuilder('i')

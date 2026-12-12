@@ -13,6 +13,7 @@ import {
 } from '../../common/enums/index.js';
 import type { AuthUserPayload } from '../auth/interfaces/auth-user.interface.js';
 import { Employee } from '../employees/entities/employee.entity.js';
+import { Overtime } from '../overtime/entities/overtime.entity.js';
 import { AttendanceQueryDto } from './dto/attendance-query.dto.js';
 import { BulkAttendanceDto } from './dto/bulk-attendance.dto.js';
 import { CreateSalaryAdvanceDto } from './dto/create-salary-advance.dto.js';
@@ -23,6 +24,7 @@ import { SalaryAdvanceQueryDto } from './dto/salary-advance-query.dto.js';
 import { SalaryPaymentQueryDto } from './dto/salary-payment-query.dto.js';
 import { Attendance } from './entities/attendance.entity.js';
 import { SalaryAdvance } from './entities/salary-advance.entity.js';
+import { buildSalarySlipPdf, type SlipLanguage } from './salary-slip.pdf.js';
 import { SalaryPayment } from './entities/salary-payment.entity.js';
 
 @Injectable()
@@ -34,6 +36,8 @@ export class SalaryService {
     private readonly paymentRepo: Repository<SalaryPayment>,
     @InjectRepository(SalaryAdvance)
     private readonly advanceRepo: Repository<SalaryAdvance>,
+    @InjectRepository(Overtime)
+    private readonly overtimeRepo: Repository<Overtime>,
     @InjectRepository(Employee)
     private readonly employeeRepo: Repository<Employee>,
   ) {}
@@ -48,7 +52,7 @@ export class SalaryService {
     });
   }
 
-  /** Default: PRESENT Mon–Sat, ABSENT on Sunday, for employees with no mark. */
+  /** Default: ABSENT for employees with no mark. */
   async ensureDayAttendance(
     dto: EnsureDayAttendanceDto,
     user?: AuthUserPayload,
@@ -100,10 +104,8 @@ export class SalaryService {
     };
   }
 
-  private defaultAttendanceStatusForDate(date: string): AttendanceStatus {
-    const [year, month, day] = date.split('-').map(Number);
-    const weekday = new Date(year, month - 1, day).getDay();
-    return weekday === 0 ? AttendanceStatus.ABSENT : AttendanceStatus.PRESENT;
+  private defaultAttendanceStatusForDate(_date: string): AttendanceStatus {
+    return AttendanceStatus.ABSENT;
   }
 
   private monthRange(year: number, month: number) {
@@ -229,6 +231,61 @@ export class SalaryService {
     );
   }
 
+  async getPaymentSlip(id: number, language: SlipLanguage = 'en') {
+    const payment = await this.paymentRepo.findOne({ where: { id } });
+    if (!payment) throw new NotFoundException('Salary payment not found');
+
+    const report = await this.monthlyReport({
+      year: payment.year,
+      month: payment.month,
+      employeeId: payment.employeeId,
+    });
+    const row = report.rows[0];
+
+    // Payments already made for this month before this one
+    const prior = await this.paymentRepo
+      .createQueryBuilder('p')
+      .select('COALESCE(SUM(p.amount), 0)', 'total')
+      .where('p.employee_id = :employeeId', {
+        employeeId: payment.employeeId,
+      })
+      .andWhere('p.year = :year', { year: payment.year })
+      .andWhere('p.month = :month', { month: payment.month })
+      .andWhere('p.id < :id', { id: payment.id })
+      .andWhere('p.deleted_at IS NULL')
+      .getRawOne<{ total: string }>();
+    const previouslyPaid = Number(this.toNumber(prior?.total).toFixed(2));
+    const amountPaid = this.toNumber(payment.amount);
+    const salary = row?.payable ?? 0;
+    const overtimeAmount = row?.overtimeAmount ?? 0;
+    const advance = row?.advance ?? 0;
+    const pdf = await buildSalarySlipPdf({
+      language,
+      year: payment.year,
+      month: payment.month,
+      employeeName: payment.employee?.name ?? String(payment.employeeId),
+      employeeCode: payment.employee?.employeeCode ?? '-',
+      paymentDate: payment.paymentDate,
+      paymentMethod: payment.paymentMethod,
+      daysPresent: row?.presentDays ?? 0,
+      daysAbsent: row?.absentDays ?? 0,
+      salary,
+      overtimeHours: row?.overtimeHours ?? 0,
+      overtimeAmount,
+      advance,
+      previouslyPaid,
+      amountPaid,
+    });
+
+    const safeName = (payment.employee?.name ?? 'employee')
+      .replace(/[^a-z0-9]+/gi, '_')
+      .replace(/^_+|_+$/g, '');
+    return {
+      pdf,
+      fileName: `salary-slip-${safeName}-${payment.year}-${String(payment.month).padStart(2, '0')}.pdf`,
+    };
+  }
+
   async removePayment(id: number) {
     const row = await this.paymentRepo.findOne({ where: { id } });
     if (!row) throw new NotFoundException('Salary payment not found');
@@ -271,7 +328,7 @@ export class SalaryService {
       this.advanceRepo.create({
         employeeId: dto.employeeId,
         amount: dto.amount,
-        description: dto.description.trim(),
+        description: dto.description?.trim() ?? '',
         advanceDate: dto.advanceDate,
         createdByAdminId:
           user.userType === AuthUserType.ADMIN ? user.sub : null,
@@ -310,6 +367,7 @@ export class SalaryService {
           totalPayable: 0,
           totalPaid: 0,
           totalAdvance: 0,
+          totalOvertime: 0,
           totalBalance: 0,
           totalPresentDays: 0,
           totalAbsentDays: 0,
@@ -338,8 +396,15 @@ export class SalaryService {
     for (const row of attendanceRows) {
       const id = Number(row.employeeId);
       const cnt = Number(row.cnt);
-      if (row.status === AttendanceStatus.PRESENT) presentMap.set(id, cnt);
-      if (row.status === AttendanceStatus.ABSENT) absentMap.set(id, cnt);
+      const add = (map: Map<number, number>, value: number) =>
+        map.set(id, (map.get(id) ?? 0) + value);
+      if (row.status === AttendanceStatus.PRESENT) add(presentMap, cnt);
+      if (row.status === AttendanceStatus.ABSENT) add(absentMap, cnt);
+      // A half-day absence counts as half a present day and half an absent day
+      if (row.status === AttendanceStatus.HALF_DAY_ABSENT) {
+        add(presentMap, cnt * 0.5);
+        add(absentMap, cnt * 0.5);
+      }
     }
 
     const paymentRows = await this.paymentRepo
@@ -372,6 +437,25 @@ export class SalaryService {
       advanceRows.map((r) => [Number(r.employeeId), this.toNumber(r.total)]),
     );
 
+    const overtimeRows = await this.overtimeRepo
+      .createQueryBuilder('ot')
+      .select('ot.employee_id', 'employeeId')
+      .addSelect('COALESCE(SUM(ot.amount), 0)', 'total')
+      .addSelect('COALESCE(SUM(ot.hours), 0)', 'hours')
+      .where('ot.employee_id IN (:...ids)', { ids })
+      .andWhere('ot.overtime_date >= :from', { from })
+      .andWhere('ot.overtime_date <= :to', { to })
+      .andWhere('ot.deleted_at IS NULL')
+      .groupBy('ot.employee_id')
+      .getRawMany<{ employeeId: string; total: string; hours: string }>();
+
+    const overtimeMap = new Map(
+      overtimeRows.map((r) => [
+        Number(r.employeeId),
+        { amount: this.toNumber(r.total), hours: this.toNumber(r.hours) },
+      ]),
+    );
+
     const rows = employees.map((emp) => {
       const salaryAmount = this.toNumber(emp.salaryAmount);
       const presentDays = presentMap.get(emp.id) ?? 0;
@@ -383,7 +467,16 @@ export class SalaryService {
           : Number((presentDays * salaryAmount).toFixed(2));
       const paid = Number((paidMap.get(emp.id) ?? 0).toFixed(2));
       const advance = Number((advanceMap.get(emp.id) ?? 0).toFixed(2));
-      const balance = Number((payable - paid - advance).toFixed(2));
+      const overtimeAmount = Number(
+        (overtimeMap.get(emp.id)?.amount ?? 0).toFixed(2),
+      );
+      const overtimeHours = Number(
+        (overtimeMap.get(emp.id)?.hours ?? 0).toFixed(2),
+      );
+      // Overtime is payable too: balance = payable + overtime - paid - advance
+      const balance = Number(
+        (payable + overtimeAmount - paid - advance).toFixed(2),
+      );
 
       return {
         employeeId: emp.id,
@@ -396,6 +489,8 @@ export class SalaryService {
         payable,
         paid,
         advance,
+        overtimeHours,
+        overtimeAmount,
         balance,
       };
     });
@@ -405,6 +500,7 @@ export class SalaryService {
         acc.totalPayable += row.payable;
         acc.totalPaid += row.paid;
         acc.totalAdvance += row.advance;
+        acc.totalOvertime += row.overtimeAmount;
         acc.totalBalance += row.balance;
         acc.totalPresentDays += row.presentDays;
         acc.totalAbsentDays += row.absentDays;
@@ -415,6 +511,7 @@ export class SalaryService {
         totalPayable: 0,
         totalPaid: 0,
         totalAdvance: 0,
+        totalOvertime: 0,
         totalBalance: 0,
         totalPresentDays: 0,
         totalAbsentDays: 0,
@@ -429,6 +526,7 @@ export class SalaryService {
         totalPayable: Number(summary.totalPayable.toFixed(2)),
         totalPaid: Number(summary.totalPaid.toFixed(2)),
         totalAdvance: Number(summary.totalAdvance.toFixed(2)),
+        totalOvertime: Number(summary.totalOvertime.toFixed(2)),
         totalBalance: Number(summary.totalBalance.toFixed(2)),
         totalPresentDays: summary.totalPresentDays,
         totalAbsentDays: summary.totalAbsentDays,
@@ -462,6 +560,8 @@ export class SalaryService {
       payable: 0,
       paid: 0,
       advance: 0,
+      overtimeHours: 0,
+      overtimeAmount: 0,
       balance: 0,
     };
 
@@ -476,6 +576,8 @@ export class SalaryService {
         payable: row.payable,
         paid: row.paid,
         advance: row.advance,
+        overtimeHours: row.overtimeHours,
+        overtime: row.overtimeAmount,
         balance: row.balance,
       },
       attendance,

@@ -10,7 +10,7 @@ import { toast } from 'react-toastify';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
+import { CheckboxGrid } from '@/components/forms/CheckboxGrid';
 import {
   toDateInputValue,
   updateJobSchema,
@@ -226,16 +226,14 @@ function EditJobContent() {
               <Col xs={12}>
                 <Form.Label>Work types</Form.Label>
                 <Form.Text className="d-block mb-2">
-                  Existing work types stay on the job and cannot be removed. Search and add new ones.
+                  Existing work types stay on the job and cannot be removed. Tick new ones to add.
                 </Form.Text>
-                <SearchableMultiSelect
+                <CheckboxGrid
+                  idPrefix="edit-job-wt"
                   options={workTypeOptions}
                   value={selectedWorkTypeIds}
                   onChange={onWorkTypesChange}
-                  lockedValues={[...existingTypeIds]}
-                  placeholder="Select work types to add"
-                  searchPlaceholder="Search work types…"
-                  emptyMessage="No work types match your search"
+                  emptyMessage="No active work types"
                 />
                 {selectedNewTypeIds.length > 0 ? (
                   <div className="small text-success mt-2">

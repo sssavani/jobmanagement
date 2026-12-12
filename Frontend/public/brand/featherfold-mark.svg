@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-label="FeatherFold">
+  <title>FeatherFold</title>
+  <defs>
+    <linearGradient id="ff-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#27493f"/>
+      <stop offset="1" stop-color="#14201c"/>
+    </linearGradient>
+    <linearGradient id="ff-left" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1dcb2"/>
+      <stop offset="1" stop-color="#d4b483"/>
+    </linearGradient>
+    <linearGradient id="ff-right" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#cfa05c"/>
+      <stop offset="1" stop-color="#96693a"/>
+    </linearGradient>
+    <clipPath id="ff-left-clip">
+      <path d="M32 3 C24 10 19 22 21 34 C22 40 27 44 32 46 Z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="64" height="64" rx="15" fill="url(#ff-bg)"/>
+
+  <g transform="translate(0 1) rotate(40 32 32)">
+    <!-- left vane: light facet -->
+    <path d="M32 3 C24 10 19 22 21 34 C22 40 27 44 32 46 Z" fill="url(#ff-left)"/>
+    <!-- folded corner (paper fold) -->
+    <g clip-path="url(#ff-left-clip)">
+      <polygon points="14,30 32,50 14,50" fill="#f7f4ee"/>
+      <polygon points="14,30 32,50 32,38" fill="#a8864f" opacity=".5"/>
+    </g>
+    <!-- right vane: deep facet -->
+    <path d="M32 3 C40 10 45 22 43 34 C42 40 37 44 32 46 Z" fill="url(#ff-right)"/>
+    <!-- barb splits -->
+    <g stroke="#14201c" stroke-opacity=".42" stroke-width="1.1" stroke-linecap="round" fill="none">
+      <path d="M43.6 17.5 L36.5 22"/>
+      <path d="M44.2 25 L36.5 29.5"/>
+      <path d="M42.6 32.5 L36.5 36.5"/>
+      <path d="M21.4 21 L27.5 25"/>
+      <path d="M20.6 28 L27.5 31.5"/>
+    </g>
+    <!-- rachis + quill -->
+    <path d="M32 6 L32 46" stroke="#f7f4ee" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M31 44 L33 44 L32 60 Z" fill="#f7f4ee"/>
+  </g>
+</svg>

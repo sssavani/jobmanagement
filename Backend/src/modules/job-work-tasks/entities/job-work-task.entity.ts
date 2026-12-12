@@ -67,6 +67,10 @@ export class JobWorkTask extends BaseEntity {
   @Column({ name: 'completed_at', type: 'datetime', nullable: true })
   completedAt?: Date | null;
 
+  /** Instructions written by admin when assigning; shown to task managers. */
+  @Column({ type: 'text', nullable: true })
+  description?: string | null;
+
   @Column({ type: 'text', nullable: true })
   remarks?: string | null;
 

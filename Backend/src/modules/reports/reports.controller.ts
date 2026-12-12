@@ -4,10 +4,9 @@ import { RequirePermission } from '../../common/decorators/require-permission.de
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../common/enums/index.js';
 import {
-  EmployeeReportQueryDto,
-  ExpenseReportQueryDto,
   JobReportQueryDto,
   StockReportQueryDto,
+  TaskManagerReportQueryDto,
 } from './dto/report-query.dto.js';
 import { ReportsService } from './reports.service.js';
 
@@ -24,16 +23,10 @@ export class ReportsController {
     return this.service.jobsReport(query);
   }
 
-  @Get('employees')
-  @RequirePermission('reports.employee.view')
-  employees(@Query() query: EmployeeReportQueryDto) {
-    return this.service.employeesReport(query);
-  }
-
-  @Get('expenses')
-  @RequirePermission('reports.expense.view')
-  expenses(@Query() query: ExpenseReportQueryDto) {
-    return this.service.expensesReport(query);
+  @Get('task-managers')
+  @RequirePermission('reports.task_manager.view')
+  taskManagers(@Query() query: TaskManagerReportQueryDto) {
+    return this.service.taskManagersReport(query);
   }
 
   @Get('stock')
